@@ -23,12 +23,12 @@ The project covers three sample cities:
 
 ## Project Files
 
-| File           | Purpose                                          |
-| -------------- | ------------------------------------------------ |
-| `login.html` | Sign-in and registration interface               |
-| `index.html` | Main HTML entry page                             |
-| `app.html`   | City dashboard and civic crowdsourcing workspace |
-|                |                                                  |
+| File           | Purpose                                                                   |
+| -------------- | ------------------------------------------------------------------------- |
+| `login.html` | Sign-in and registration interface                                        |
+| `index.html` | Main HTML entry page                                                      |
+| `app.html`   | City dashboard and civic crowdsourcing workspace                          |
+| deployment    | [izumologss.github.io/city_plus](https://izumologss.github.io/city_plus/)  |
 
 ## Running the Project
 
@@ -62,8 +62,7 @@ http://localhost:8000/app.html
 # 🌍 Deployment
 
 The project is deployed using  **GitHub Pages** .
-
-Simply push changes to the repository, and GitHub Pages serves the project directly without requiring any server-side infrastructure.
+[izumologss.github.io/city_plus](https://izumologss.github.io/city_plus/)
 
 ---
 
