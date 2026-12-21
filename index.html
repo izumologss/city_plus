@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City+ | Sign In — Community Intelligence &amp; Tourist Safety</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Bengali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans Bengali"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #0F172A; /* slate-900 */
+      color: #F8FAFC;
+      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      scroll-behavior: smooth;
+    }
+    .bn-font {
+      font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+    }
+    /* Subtle architectural grid background */
+    .bg-grid-pattern {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .animate-pulse-dot {
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+    /* Smooth switch toggle */
+    .toggle-track {
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-900 text-slate-100 overflow-x-hidden relative">
+
+  <!-- Ambient Background Layers -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+    <div class="absolute inset-0 bg-grid-pattern"></div>
+    <div class="absolute -top-32 -left-24 w-[28rem] h-[28rem] rounded-full bg-sky-500/15 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-[26rem] h-[26rem] rounded-full bg-emerald-500/10 blur-3xl"></div>
+    <div class="absolute -bottom-32 left-1/3 w-[24rem] h-[24rem] rounded-full bg-sky-400/10 blur-3xl"></div>
+  </div>
+
+  <!-- Toast Notification (Never using alert/confirm) -->
+  <div id="toastBox" role="status" aria-live="polite" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 backdrop-blur-md text-white px-4 py-2.5 rounded-xl shadow-2xl border-2 border-slate-700 text-sm font-semibold max-w-[92vw] text-center animate-slide-up"></div>
+
+  <!-- TOP NAVIGATION CHROME (Glassmorphic Slate-950 matching City+) -->
+  <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Left: Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-500 text-slate-950 font-black flex items-center justify-center text-lg shadow-md shrink-0">C+</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg sm:text-xl tracking-tight text-white">City+</span>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold tracking-wide uppercase">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+              <span data-i18n="networkBadge">Safety Network</span>
+            </span>
+          </div>
+          <p data-i18n="headerSubtitle" class="text-[11px] text-slate-400 font-semibold truncate hidden md:block">Community Intelligence &amp; Tourist Safety</p>
+        </div>
+      </div>
+
+      <!-- Right: Region Pill + EN | বাংলা Toggle -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div class="hidden sm:flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-300">
+          <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2"/>
+          </svg>
+          <span data-i18n="citiesCovered">Cumilla • Dhaka • Chattogram</span>
+        </div>
+
+        <button id="langToggleBtn" type="button" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1 cursor-pointer">
+          <span id="langEnLabel" class="text-sky-400">EN</span>
+          <span class="text-slate-600">|</span>
+          <span id="langBnLabel" class="text-slate-400">বাংলা</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LOGIN VIEWPORT -->
+  <main class="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+
+      <!-- LEFT COLUMN: BRANDING, TAGLINE & LIVE ROLE PREVIEW (Glassmorphic Dark Panel) -->
+      <section class="lg:col-span-5 flex flex-col justify-between bg-slate-950/70 backdrop-blur-xl border border-slate-800/90 rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="space-y-5">
+          <!-- Branding & Tagline -->
+          <div class="space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/25 text-sky-300 text-xs font-extrabold uppercase tracking-wide">
+              <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+              <span data-i18n="platformEyebrow">Community Intelligence &amp; Tourist Safety</span>
+            </div>
+
+            <h1 data-i18n="heroHeadline" class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+              Location-based safety &amp; civic clarity, built for tourists and locals.
+            </h1>
+
+            <p data-i18n="heroTagline" class="text-sm text-slate-300 font-medium leading-relaxed">
+              Navigate unfamiliar streets, verify live transit conditions, and act on trust-weighted community reports across every neighborhood.
+            </p>
+          </div>
+
+          <!-- Dynamic Role Preview Card -->
+          <div id="rolePreviewCard" class="rounded-2xl bg-slate-900/80 backdrop-blur-md border border-slate-700/80 p-4 sm:p-5 space-y-3 transition-all duration-200">
+            <div class="flex items-center justify-between gap-2">
+              <span data-i18n="rolePreviewLabel" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Selected Role Preview</span>
+              <span id="rolePreviewBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border"></span>
+            </div>
+            <div class="flex items-start gap-3">
+              <div id="rolePreviewIconWrap" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"></div>
+              <div class="min-w-0">
+                <h2 id="rolePreviewTitle" class="text-base font-black text-white"></h2>
+                <p id="rolePreviewDesc" class="text-xs text-slate-300 font-medium mt-0.5 leading-relaxed"></p>
+              </div>
+            </div>
+            <ul id="rolePreviewPerks" class="space-y-1.5 pt-2 border-t border-slate-800 text-xs font-semibold text-slate-300"></ul>
+          </div>
+        </div>
+
+        <!-- Bottom Trust & Live Telemetry Strip (hidden on very small mobile to prioritize form above fold, visible sm+) -->
+        <div class="hidden sm:grid grid-cols-3 gap-2.5 mt-6 pt-5 border-t border-slate-800/80">
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+            <div class="text-sm font-black text-white" data-i18n="stat1Value">Live</div>
+            <div class="text-[11px] font-semibold text-slate-400" data-i18n="stat1Label">Weather &amp; Transit</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+            <div class="text-sm font-black text-sky-400" data-i18n="stat2Value">2.0x Cap</div>
+            <div class="text-[11px] font-semibold text-slate-400" data-i18n="stat2Label">Trust Weighting</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+            <div class="text-sm font-black text-emerald-400" data-i18n="stat3Value">Verified</div>
+            <div class="text-[11px] font-semibold text-slate-400" data-i18n="stat3Label">Civic Consensus</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: HIGH-CONTRAST AUTHENTICATION CARD (Matching City+ White Card System) -->
+      <section class="lg:col-span-7 bg-white/95 backdrop-blur-xl text-slate-900 rounded-2xl border-2 border-slate-200 p-5 sm:p-8 shadow-2xl flex flex-col justify-between animate-slide-up">
+        <div>
+          <!-- Card Header + Auth Mode Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-slate-100">
+            <div>
+              <h2 id="authHeading" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Sign In to City+</h2>
+              <p id="authSubheading" class="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">Access real-time local safety intelligence</p>
+            </div>
+
+            <!-- Compact Mode Pill -->
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="tablist" aria-label="Authentication Mode">
+              <button id="tabSignIn" type="button" role="tab" aria-selected="true" onclick="setAuthMode('signin')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-slate-900 text-white shadow-sm">
+                <span data-i18n="signInTab">Sign In</span>
+              </button>
+              <button id="tabRegister" type="button" role="tab" aria-selected="false" onclick="setAuthMode('register')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                <span data-i18n="registerTab">Register</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ROLE SELECTOR (Visual Segmented Toggle) -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <label data-i18n="roleSelectorLabel" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide">Select Account Role</label>
+              <span id="roleInlineTag" class="text-[11px] font-extrabold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Login Role">
+              <!-- Tourist -->
+              <button type="button" data-role="tourist" onclick="selectRole('tourist')" class="role-btn flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1.5 p-3 rounded-xl border-2 text-left transition-all duration-150 cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                  <span class="role-icon w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                  </span>
+                  <span class="role-dot w-2 h-2 rounded-full hidden sm:block"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-black leading-tight" data-i18n="roleTourist">Tourist</div>
+                  <div class="text-[11px] font-semibold opacity-75 truncate" data-i18n="roleTouristSub">Safe routes &amp; alerts</div>
+                </div>
+              </button>
+
+              <!-- Local Contributor -->
+              <button type="button" data-role="contributor" onclick="selectRole('contributor')" class="role-btn flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1.5 p-3 rounded-xl border-2 text-left transition-all duration-150 cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                  <span class="role-icon w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                  </span>
+                  <span class="role-dot w-2 h-2 rounded-full hidden sm:block"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-black leading-tight" data-i18n="roleContributor">Local Contributor</div>
+                  <div class="text-[11px] font-semibold opacity-75 truncate" data-i18n="roleContributorSub">Report &amp; verify intel</div>
+                </div>
+              </button>
+
+              <!-- Administrator -->
+              <button type="button" data-role="admin" onclick="selectRole('admin')" class="role-btn flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1.5 p-3 rounded-xl border-2 text-left transition-all duration-150 cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                  <span class="role-icon w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                  </span>
+                  <span class="role-dot w-2 h-2 rounded-full hidden sm:block"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-black leading-tight" data-i18n="roleAdmin">Administrator</div>
+                  <div class="text-[11px] font-semibold opacity-75 truncate" data-i18n="roleAdminSub">Moderation &amp; oversight</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- AUTH FORM -->
+          <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4" novalidate>
+            <!-- Register-Only Fields -->
+            <div id="registerFields" class="hidden animate-slide-up">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="fullNameInput" data-i18n="fullNameLabel" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1">Full Name</label>
+                  <input id="fullNameInput" type="text" autocomplete="name" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/60 focus:bg-white focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900 transition" placeholder="e.g., Rafiq Ahmed" />
+                </div>
+                <div>
+                  <label for="homeCityInput" data-i18n="homeCityLabel" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1">Primary City</label>
+                  <select id="homeCityInput" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/60 focus:bg-white focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900 transition cursor-pointer">
+                    <option value="Chattogram">Chattogram</option>
+                    <option value="Dhaka">Dhaka</option>
+                    <option value="Cumilla">Cumilla</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Email Input -->
+            <div>
+              <label for="emailInput" data-i18n="emailLabel" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1">Email Address</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                  </svg>
+                </span>
+                <input id="emailInput" type="email" required autocomplete="email" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/60 focus:bg-white focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900 transition" placeholder="name@cityplus.demo" />
+              </div>
+              <p id="emailError" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
+            </div>
+
+            <!-- Password Input -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="passwordInput" data-i18n="passwordLabel" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide">Password</label>
+                <span id="passwordStrengthHint" class="hidden text-[11px] font-bold text-slate-400" data-i18n="minCharsHint">Min. 8 characters</span>
+              </div>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                  </svg>
+                </span>
+                <input id="passwordInput" type="password" required autocomplete="current-password" class="w-full pl-10 pr-11 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/60 focus:bg-white focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900 transition" placeholder="••••••••" />
+                <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()" aria-label="Show password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 transition cursor-pointer">
+                  <svg id="eyeOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                  <svg id="eyeClosedIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                  </svg>
+                </button>
+              </div>
+              <p id="passwordError" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
+            </div>
+
+            <!-- Remember Me Toggle & Forgot Password Link -->
+            <div class="flex items-center justify-between gap-3 pt-0.5">
+              <button type="button" id="rememberToggleBtn" role="switch" aria-checked="true" onclick="toggleRememberMe()" class="inline-flex items-center gap-2.5 group cursor-pointer focus:outline-none">
+                <span id="rememberTrack" class="toggle-track w-11 h-6 rounded-full bg-slate-900 border-2 border-slate-900 p-0.5 flex items-center">
+                  <span id="rememberThumb" class="toggle-thumb w-4 h-4 rounded-full bg-white shadow-sm translate-x-5"></span>
+                </span>
+                <span data-i18n="rememberMe" class="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-slate-900 transition">Remember Me</span>
+              </button>
+
+              <button type="button" id="forgotPasswordBtn" onclick="openForgotModal()" data-i18n="forgotPassword" class="text-xs sm:text-sm font-extrabold text-sky-600 hover:text-sky-500 transition cursor-pointer">
+                Forgot Password?
+              </button>
+            </div>
+
+            <!-- Primary Sign In / Register Button -->
+            <button type="submit" id="submitAuthBtn" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-sm transition-all shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2">
+              <span id="submitBtnText">Sign In</span>
+              <svg id="submitArrowIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+              </svg>
+            </button>
+          </form>
+
+          <!-- Authenticated Preview State (Displayed inline after submitting) -->
+          <div id="signedInNotice" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-950 animate-slide-up">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-black flex items-center justify-center shrink-0 text-sm">✓</div>
+                <div class="min-w-0 flex-1">
+                  <h3 id="signedInTitle" class="text-sm font-black text-emerald-950"></h3>
+                  <p id="signedInDesc" class="text-xs font-semibold text-emerald-800 mt-0.5"></p>
+                </div>
+              </div>
+              <a id="launchServiceLink" href="./app.html" class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+                <span data-i18n="openServiceBtn">Open City+ →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Link / Toggle to Switch Between Sign In and Register -->
+        <div class="mt-6 pt-4 border-t-2 border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm">
+          <div class="flex items-center gap-1.5 font-semibold text-slate-600">
+            <span id="switchPromptText">New to City+?</span>
+            <button type="button" id="switchModeLink" onclick="toggleAuthMode()" class="font-extrabold text-sky-600 hover:text-sky-500 underline decoration-sky-300 underline-offset-4 transition cursor-pointer">
+              Register
+            </button>
+          </div>
+          <span class="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span data-i18n="secureAuthNote">Encrypted Session</span>
+          </span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- FOOTER (Matching City+ Slate-950 Chrome) -->
+  <footer class="relative z-10 bg-slate-950/90 backdrop-blur-md border-t border-slate-800 py-4 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-semibold">
+      <div class="flex items-center gap-2">
+        <span class="font-black text-white">City+</span>
+        <span>•</span>
+        <span data-i18n="footerTagline">Community Intelligence &amp; Tourist Safety Platform</span>
+      </div>
+      <div data-i18n="footerMeta">Standalone Access Portal</div>
+    </div>
+  </footer>
+
+  <!-- FORGOT PASSWORD MODAL (Glassmorphic Backdrop + White Card matching City+) -->
+  <div id="forgotModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="forgotModalTitle">
+    <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 shadow-2xl w-full max-w-md p-6 animate-slide-up">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="forgotModalTitle" data-i18n="forgotModalTitle" class="text-xl font-black text-slate-900">Reset Password</h3>
+        <button type="button" onclick="closeForgotModal()" aria-label="Close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer transition">✕</button>
+      </div>
+      <p data-i18n="forgotModalDesc" class="text-xs sm:text-sm font-semibold text-slate-600 mb-4">
+        Enter the email linked to your City+ account and we will send a recovery link.
+      </p>
+      <form onsubmit="handleForgotSubmit(event)" class="space-y-3.5">
+        <div>
+          <label for="forgotEmailInput" data-i18n="emailLabel" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wide mb-1">Email Address</label>
+          <input id="forgotEmailInput" type="email" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900" placeholder="name@cityplus.demo" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeForgotModal()" data-i18n="cancelBtn" class="w-1/3 py-2.5 rounded-xl border-2 border-slate-200 hover:bg-slate-50 font-extrabold text-sm text-slate-700 cursor-pointer transition">Cancel</button>
+          <button type="submit" data-i18n="sendResetBtn" class="w-2/3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer transition">Send Reset Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // CITY+ STANDALONE LOGIN STATE & DESIGN CONFIGURATION
+    // =========================================================
+    const loginState = {
+      lang: 'en',
+      mode: 'signin', // 'signin' | 'register'
+      role: 'tourist', // 'tourist' | 'contributor' | 'admin'
+      rememberMe: true,
+      passwordVisible: false,
+    };
+
+    const ROLE_CONFIG = {
+      tourist: {
+        badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-400/30',
+        iconWrapClass: 'bg-sky-500/15 text-sky-400 border-sky-400/30',
+        inlineTagClass: 'text-sky-800 bg-sky-100 border-sky-200',
+        btnActiveClass: 'border-slate-900 bg-sky-50/70 text-slate-900 ring-2 ring-sky-500/20',
+        iconActiveClass: 'bg-sky-500 text-slate-950',
+        dotClass: 'bg-sky-500',
+        placeholderEmail: 'visitor@cityplus.demo',
+        svgPath: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+        en: {
+          label: 'Tourist (Visitor)',
+          badge: 'Public Dashboard',
+          title: 'Tourist & Visitor Access',
+          desc: 'Discover weather-matched destinations, verified transport fares, and live neighborhood safety alerts.',
+          perks: [
+            'Real-time hazard & weather advisories',
+            'Trusted transit routes & fare estimates',
+            'City+ AI Assistant for local guidance',
+          ],
+        },
+        bn: {
+          label: 'পর্যটক (ভিজিটর)',
+          badge: 'পাবলিক ড্যাশবোর্ড',
+          title: 'পর্যটক ও ভিজিটর অ্যাক্সেস',
+          desc: 'আবহাওয়া অনুযায়ী ঘোরার স্থান, যাচাইকৃত যাতায়াত ভাড়া এবং তাৎক্ষণিক নিরাপত্তা সতর্কতা দেখুন।',
+          perks: [
+            'তাৎক্ষণিক ঝুঁকি ও আবহাওয়া পরামর্শ',
+            'নির্ভরযোগ্য রুট ও ভাড়ার হিসাব',
+            'স্থানীয় সহায়তার জন্য সিটি+ এআই অ্যাসিস্ট্যান্ট',
+          ],
+        },
+      },
+      contributor: {
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+        iconWrapClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-400/30',
+        inlineTagClass: 'text-emerald-800 bg-emerald-100 border-emerald-200',
+        btnActiveClass: 'border-slate-900 bg-emerald-50/70 text-slate-900 ring-2 ring-emerald-500/20',
+        iconActiveClass: 'bg-emerald-500 text-slate-950',
+        dotClass: 'bg-emerald-500',
+        placeholderEmail: 'contributor@cityplus.demo',
+        svgPath: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+        en: {
+          label: 'Local Contributor',
+          badge: 'Contribution Portal',
+          title: 'Local Contributor Access',
+          desc: 'Publish on-the-ground civic updates, confirm or dispute reports, and grow your community trust score.',
+          perks: [
+            'Submit Transit, Hazard & Utility reports',
+            'Trust-weighted voting up to 2.0x influence',
+            'Publish 2nd-Opinion inline corrections',
+          ],
+        },
+        bn: {
+          label: 'স্থানীয় অবদানকারী',
+          badge: 'কমিউনিটি পোর্টাল',
+          title: 'স্থানীয় অবদানকারী অ্যাক্সেস',
+          desc: 'মাঠপর্যায়ের নাগরিক তথ্য প্রকাশ করুন, রিপোর্ট যাচাই করুন এবং আপনার আস্থার স্কোর বাড়ান।',
+          perks: [
+            'যাতায়াত, ঝুঁকি ও ইউটিলিটি রিপোর্ট প্রকাশ',
+            '২.০x পর্যন্ত আস্থা-ভিত্তিক ভোটের প্রভাব',
+            '২য় মতামত সংশোধনী প্রকাশের সুবিধা',
+          ],
+        },
+      },
+      admin: {
+        badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+        iconWrapClass: 'bg-amber-500/15 text-amber-400 border-amber-400/30',
+        inlineTagClass: 'text-amber-800 bg-amber-100 border-amber-200',
+        btnActiveClass: 'border-slate-900 bg-amber-50/70 text-slate-900 ring-2 ring-amber-500/20',
+        iconActiveClass: 'bg-amber-400 text-slate-950',
+        dotClass: 'bg-amber-500',
+        placeholderEmail: 'admin@cityplus.demo',
+        svgPath: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
+        en: {
+          label: 'Administrator',
+          badge: 'Admin Console',
+          title: 'Platform Administrator Access',
+          desc: 'Oversee civic report consensus, audit disputed flags, and manage city-wide safety telemetry.',
+          perks: [
+            'Moderation & dispute resolution controls',
+            'Trust-score & account integrity oversight',
+            'Multi-city emergency advisory broadcast',
+          ],
+        },
+        bn: {
+          label: 'অ্যাডমিনিস্ট্রেটর',
+          badge: 'অ্যাডমিন ড্যাশবোর্ড',
+          title: 'অ্যাডমিনিস্ট্রেটর অ্যাক্সেস',
+          desc: 'নাগরিক রিপোর্টের ঐকমত্য তদারকি, বিতর্কিত তথ্য নিরীক্ষা এবং শহরব্যাপী নিরাপত্তা পরিচালনা করুন।',
+          perks: [
+            'মডারেশন ও আপত্তি নিষ্পত্তি নিয়ন্ত্রণ',
+            'আস্থার স্কোর ও অ্যাকাউন্ট তদারকি',
+            'একাধিক শহরে জরুরি সতর্কতা প্রচার',
+          ],
+        },
+      },
+    };
+
+    const I18N = {
+      en: {
+        networkBadge: 'Safety Network',
+        headerSubtitle: 'Community Intelligence & Tourist Safety',
+        citiesCovered: 'Cumilla • Dhaka • Chattogram',
+        platformEyebrow: 'Community Intelligence & Tourist Safety',
+        heroHeadline: 'Location-based safety & civic clarity, built for tourists and locals.',
+        heroTagline: 'Navigate unfamiliar streets, verify live transit conditions, and act on trust-weighted community reports across every neighborhood.',
+        rolePreviewLabel: 'Selected Role Preview',
+        stat1Value: 'Live',
+        stat1Label: 'Weather & Transit',
+        stat2Value: '2.0x Cap',
+        stat2Label: 'Trust Weighting',
+        stat3Value: 'Verified',
+        stat3Label: 'Civic Consensus',
+        signInTab: 'Sign In',
+        registerTab: 'Register',
+        roleSelectorLabel: 'Select Account Role',
+        roleTourist: 'Tourist / Visitor',
+        roleTouristSub: 'Use City+ service now',
+        roleContributor: 'Local Contributor',
+        roleContributorSub: 'Report & verify intel',
+        roleAdmin: 'Administrator',
+        roleAdminSub: 'Moderation & oversight',
+        fullNameLabel: 'Full Name',
+        homeCityLabel: 'Primary City',
+        emailLabel: 'Email Address',
+        passwordLabel: 'Password',
+        minCharsHint: 'Min. 8 characters',
+        rememberMe: 'Remember Me',
+        forgotPassword: 'Forgot Password?',
+        secureAuthNote: 'Encrypted Session',
+        footerTagline: 'Community Intelligence & Tourist Safety Platform',
+        footerMeta: 'Standalone Access Portal',
+        forgotModalTitle: 'Reset Password',
+        forgotModalDesc: 'Enter the email linked to your City+ account and we will send a recovery link.',
+        cancelBtn: 'Cancel',
+        sendResetBtn: 'Send Reset Link',
+        signInHeading: 'Sign In to City+',
+        signInSub: 'Access real-time local safety intelligence',
+        registerHeading: 'Create City+ Account',
+        registerSub: 'Join the community safety & transit network',
+        signInBtn: 'Sign In',
+        registerBtn: 'Create Account',
+        newToPlatform: 'New to City+?',
+        alreadyAccount: 'Already have an account?',
+        switchToRegister: 'Register',
+        switchToSignIn: 'Sign In',
+        errEmail: 'Please enter a valid email address.',
+        errPass: 'Password must be at least 6 characters.',
+        resetSentToast: 'Recovery link sent to ',
+        openServiceBtn: 'Open City+ →',
+      },
+      bn: {
+        networkBadge: 'নিরাপত্তা নেটওয়ার্ক',
+        headerSubtitle: 'কমিউনিটি ইন্টেলিজেন্স ও পর্যটক নিরাপত্তা',
+        citiesCovered: 'কুমিল্লা • ঢাকা • চট্টগ্রাম',
+        platformEyebrow: 'কমিউনিটি ইন্টেলিজেন্স ও পর্যটক নিরাপত্তা',
+        heroHeadline: 'পর্যটক ও স্থানীয়দের জন্য অবস্থান-ভিত্তিক নিরাপত্তা ও নাগরিক তথ্য।',
+        heroTagline: 'অচেনা রাস্তায় নিরাপদে চলাচল করুন, তাৎক্ষণিক যাতায়াতের অবস্থা যাচাই করুন এবং আস্থা-ভিত্তিক কমিউনিটি রিপোর্ট অনুসরণ করুন।',
+        rolePreviewLabel: 'নির্বাচিত ভূমিকার বিবরণ',
+        stat1Value: 'লাইভ',
+        stat1Label: 'আবহাওয়া ও যানবাহন',
+        stat2Value: '২.০x সীমা',
+        stat2Label: 'আস্থার ওজন',
+        stat3Value: 'যাচাইকৃত',
+        stat3Label: 'কমিউনিটি ঐকমত্য',
+        signInTab: 'সাইন ইন',
+        registerTab: 'নিবন্ধন',
+        roleSelectorLabel: 'অ্যাকাউন্টের ভূমিকা নির্বাচন করুন',
+        roleTourist: 'পর্যটক / ভিজিটর',
+        roleTouristSub: 'এখনই সিটি+ সেবা ব্যবহার করুন',
+        roleContributor: 'স্থানীয় অবদানকারী',
+        roleContributorSub: 'রিপোর্ট ও যাচাই করুন',
+        roleAdmin: 'অ্যাডমিনিস্ট্রেটর',
+        roleAdminSub: 'মডারেশন ও তদারকি',
+        fullNameLabel: 'পুরো নাম',
+        homeCityLabel: 'প্রধান শহর',
+        emailLabel: 'ইমেইল ঠিকানা',
+        passwordLabel: 'পাসওয়ার্ড',
+        minCharsHint: 'কমপক্ষে ৮ অক্ষর',
+        rememberMe: 'আমাকে মনে রাখুন',
+        forgotPassword: 'পাসওয়ার্ড ভুলে গেছেন?',
+        secureAuthNote: 'সুরক্ষিত সেশন',
+        footerTagline: 'কমিউনিটি ইন্টেলিজেন্স ও পর্যটক নিরাপত্তা প্ল্যাটফর্ম',
+        footerMeta: 'স্বতন্ত্র অ্যাক্সেস পোর্টাল',
+        forgotModalTitle: 'পাসওয়ার্ড রিসেট',
+        forgotModalDesc: 'আপনার সিটি+ অ্যাকাউন্টের ইমেইল লিখুন, আমরা রিকভারি লিংক পাঠাব।',
+        cancelBtn: 'বাতিল',
+        sendResetBtn: 'রিসেট লিংক পাঠান',
+        signInHeading: 'সিটি+-এ সাইন ইন করুন',
+        signInSub: 'তাৎক্ষণিক স্থানীয় নিরাপত্তা তথ্য দেখুন',
+        registerHeading: 'সিটি+ অ্যাকাউন্ট তৈরি করুন',
+        registerSub: 'কমিউনিটি নিরাপত্তা ও যাতায়াত নেটওয়ার্কে যোগ দিন',
+        signInBtn: 'সাইন ইন',
+        registerBtn: 'অ্যাকাউন্ট তৈরি করুন',
+        newToPlatform: 'সিটি+-এ নতুন?',
+        alreadyAccount: 'ইতিমধ্যে অ্যাকাউন্ট আছে?',
+        switchToRegister: 'নিবন্ধন করুন',
+        switchToSignIn: 'সাইন ইন করুন',
+        errEmail: 'অনুগ্রহ করে একটি সঠিক ইমেইল দিন।',
+        errPass: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+        resetSentToast: 'রিসেট লিংক পাঠানো হয়েছে: ',
+        openServiceBtn: 'সিটি+ খুলুন →',
+      },
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    function toggleLanguage() {
+      loginState.lang = loginState.lang === 'en' ? 'bn' : 'en';
+      applyUI();
+    }
+
+    function setAuthMode(mode) {
+      loginState.mode = mode;
+      document.getElementById('signedInNotice').classList.add('hidden');
+      clearFieldErrors();
+      applyUI();
+    }
+
+    function toggleAuthMode() {
+      setAuthMode(loginState.mode === 'signin' ? 'register' : 'signin');
+    }
+
+    function selectRole(role) {
+      loginState.role = role;
+      document.getElementById('signedInNotice').classList.add('hidden');
+      applyUI();
+    }
+
+    function toggleRememberMe() {
+      loginState.rememberMe = !loginState.rememberMe;
+      const btn = document.getElementById('rememberToggleBtn');
+      const track = document.getElementById('rememberTrack');
+      const thumb = document.getElementById('rememberThumb');
+      btn.setAttribute('aria-checked', String(loginState.rememberMe));
+      if (loginState.rememberMe) {
+        track.className = 'toggle-track w-11 h-6 rounded-full bg-slate-900 border-2 border-slate-900 p-0.5 flex items-center';
+        thumb.className = 'toggle-thumb w-4 h-4 rounded-full bg-white shadow-sm translate-x-5';
+      } else {
+        track.className = 'toggle-track w-11 h-6 rounded-full bg-slate-200 border-2 border-slate-300 p-0.5 flex items-center';
+        thumb.className = 'toggle-thumb w-4 h-4 rounded-full bg-white shadow-sm translate-x-0';
+      }
+    }
+
+    function togglePasswordVisibility() {
+      loginState.passwordVisible = !loginState.passwordVisible;
+      const input = document.getElementById('passwordInput');
+      input.type = loginState.passwordVisible ? 'text' : 'password';
+      document.getElementById('eyeOpenIcon').classList.toggle('hidden', loginState.passwordVisible);
+      document.getElementById('eyeClosedIcon').classList.toggle('hidden', !loginState.passwordVisible);
+    }
+
+    function clearFieldErrors() {
+      document.getElementById('emailError').classList.add('hidden');
+      document.getElementById('passwordError').classList.add('hidden');
+    }
+
+    function applyUI() {
+      const t = I18N[loginState.lang];
+      const rc = ROLE_CONFIG[loginState.role];
+      const rLocale = rc[loginState.lang];
+
+      document.body.classList.toggle('bn-font', loginState.lang === 'bn');
+      document.getElementById('langEnLabel').className = loginState.lang === 'en' ? 'text-sky-400' : 'text-slate-400';
+      document.getElementById('langBnLabel').className = loginState.lang === 'bn' ? 'text-sky-400' : 'text-slate-400';
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      // Mode state updates
+      const isRegister = loginState.mode === 'register';
+      document.getElementById('registerFields').classList.toggle('hidden', !isRegister);
+      document.getElementById('passwordStrengthHint').classList.toggle('hidden', !isRegister);
+      document.getElementById('forgotPasswordBtn').classList.toggle('hidden', isRegister);
+      document.getElementById('passwordInput').autocomplete = isRegister ? 'new-password' : 'current-password';
+
+      document.getElementById('tabSignIn').className = !isRegister
+        ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-slate-900 text-white shadow-sm'
+        : 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900';
+      document.getElementById('tabRegister').className = isRegister
+        ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-slate-900 text-white shadow-sm'
+        : 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-600 hover:text-slate-900';
+      document.getElementById('tabSignIn').setAttribute('aria-selected', String(!isRegister));
+      document.getElementById('tabRegister').setAttribute('aria-selected', String(isRegister));
+
+      document.getElementById('authHeading').textContent = isRegister ? t.registerHeading : t.signInHeading;
+      document.getElementById('authSubheading').textContent = isRegister ? t.registerSub : t.signInSub;
+      document.getElementById('submitBtnText').textContent = isRegister ? t.registerBtn : t.signInBtn;
+      document.getElementById('switchPromptText').textContent = isRegister ? t.alreadyAccount : t.newToPlatform;
+      document.getElementById('switchModeLink').textContent = isRegister ? t.switchToSignIn : t.switchToRegister;
+
+      // Update Role Selector Buttons
+      document.querySelectorAll('.role-btn').forEach((btn) => {
+        const key = btn.getAttribute('data-role');
+        const cfg = ROLE_CONFIG[key];
+        const active = key === loginState.role;
+        btn.setAttribute('aria-checked', String(active));
+        const iconEl = btn.querySelector('.role-icon');
+        const dotEl = btn.querySelector('.role-dot');
+
+        if (active) {
+          btn.className = `role-btn flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1.5 p-3 rounded-xl border-2 text-left transition-all duration-150 cursor-pointer ${cfg.btnActiveClass}`;
+          iconEl.className = `role-icon w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${cfg.iconActiveClass}`;
+          dotEl.className = `role-dot w-2 h-2 rounded-full hidden sm:block ${cfg.dotClass}`;
+        } else {
+          btn.className = 'role-btn flex sm:flex-col items-center sm:items-start gap-2.5 sm:gap-1.5 p-3 rounded-xl border-2 border-slate-200 bg-slate-50/70 hover:bg-slate-100 hover:border-slate-300 text-slate-700 text-left transition-all duration-150 cursor-pointer';
+          iconEl.className = 'role-icon w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-slate-200/80 text-slate-600';
+          dotEl.className = 'role-dot w-2 h-2 rounded-full hidden sm:block bg-slate-300';
+        }
+      });
+
+      // Update Role Preview Panel & Inline Tag
+      const inlineTag = document.getElementById('roleInlineTag');
+      inlineTag.textContent = rLocale.badge;
+      inlineTag.className = `text-[11px] font-extrabold border px-2 py-0.5 rounded-full ${rc.inlineTagClass}`;
+
+      const previewBadge = document.getElementById('rolePreviewBadge');
+      previewBadge.textContent = rLocale.badge;
+      previewBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${rc.badgeClass}`;
+
+      const iconWrap = document.getElementById('rolePreviewIconWrap');
+      iconWrap.className = `w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${rc.iconWrapClass}`;
+      iconWrap.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${rc.svgPath}"/></svg>`;
+
+      document.getElementById('rolePreviewTitle').textContent = rLocale.title;
+      document.getElementById('rolePreviewDesc').textContent = rLocale.desc;
+      document.getElementById('rolePreviewPerks').innerHTML = rLocale.perks.map((perk) => `
+        <li class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-[10px] font-black shrink-0">✓</span>
+          <span>${perk}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('emailInput').placeholder = rc.placeholderEmail;
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      clearFieldErrors();
+      const t = I18N[loginState.lang];
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const fullName = document.getElementById('fullNameInput').value.trim();
+      const homeCity = document.getElementById('homeCityInput').value;
+
+      let valid = true;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        const err = document.getElementById('emailError');
+        err.textContent = t.errEmail;
+        err.classList.remove('hidden');
+        valid = false;
+      }
+      if (!password || password.length < 6) {
+        const err = document.getElementById('passwordError');
+        err.textContent = t.errPass;
+        err.classList.remove('hidden');
+        valid = false;
+      }
+      if (!valid) return;
+
+      const rLocale = ROLE_CONFIG[loginState.role][loginState.lang];
+      const notice = document.getElementById('signedInNotice');
+      const titleEl = document.getElementById('signedInTitle');
+      const descEl = document.getElementById('signedInDesc');
+      const launchLink = document.getElementById('launchServiceLink');
+
+      // Sync session into City+ localStorage keys so ./app.html opens with the visitor signed in
+      const displayName = fullName || email.split('@')[0];
+      syncCityPlusSession({ name: displayName, email, homeCity });
+
+      if (loginState.role === 'tourist') {
+        titleEl.textContent = loginState.lang === 'bn'
+          ? `ভিজিটর হিসেবে প্রবেশ সফল — সিটি+ খোলা হচ্ছে...`
+          : `Signed In as Visitor — Launching City+...`;
+        descEl.textContent = loginState.lang === 'bn'
+          ? `${displayName} (${email}) • আপনাকে এখন সিটি+ সার্ভিসে নিয়ে যাওয়া হচ্ছে।`
+          : `${displayName} (${email}) • Redirecting you to the City+ service.`;
+        launchLink.classList.remove('hidden');
+        notice.classList.remove('hidden');
+        showToast(loginState.lang === 'bn' ? 'সিটি+ সার্ভিস খোলা হচ্ছে...' : 'Opening City+ service...');
+        setTimeout(() => {
+          window.location.href = './app.html';
+        }, 600);
+        return;
+      }
+
+      launchLink.classList.remove('hidden');
+      if (loginState.mode === 'register') {
+        titleEl.textContent = loginState.lang === 'bn'
+          ? `অ্যাকাউন্ট তৈরি হয়েছে (${rLocale.label})`
+          : `Account Created (${rLocale.label})`;
+        descEl.textContent = loginState.lang === 'bn'
+          ? `${displayName} (${email}) • শহর: ${homeCity} • গন্তব্য: ${rLocale.badge}`
+          : `${displayName} (${email}) • City: ${homeCity} • Target: ${rLocale.badge}`;
+        showToast(loginState.lang === 'bn' ? 'নিবন্ধন সফল হয়েছে' : `Registered as ${rLocale.label}`);
+      } else {
+        titleEl.textContent = loginState.lang === 'bn'
+          ? `স্বাগতম (${rLocale.label})`
+          : `Signed In as ${rLocale.label}`;
+        descEl.textContent = loginState.lang === 'bn'
+          ? `${email} • সেশন সংরক্ষিত: ${loginState.rememberMe ? 'হ্যাঁ' : 'না'} • পোর্টাল: ${rLocale.badge}`
+          : `${email} • Remember session: ${loginState.rememberMe ? 'On' : 'Off'} • Target: ${rLocale.badge}`;
+        showToast(loginState.lang === 'bn' ? 'সাইন ইন সফল হয়েছে' : `Signed in as ${rLocale.label}`);
+      }
+
+      notice.classList.remove('hidden');
+    }
+
+    function syncCityPlusSession({ name, email, homeCity }) {
+      try {
+        const defaultAccounts = [
+          { id: 'user007', name: 'user007', email: 'user007@cityplus.demo', phone: '', homeCity: 'Chattogram', trustScore: 2.6 },
+          { id: 'user008', name: 'user008', email: 'user008@cityplus.demo', phone: '', homeCity: 'Dhaka', trustScore: 1.8 },
+        ];
+        const storedAccounts = JSON.parse(localStorage.getItem('cityplus_accounts_v1') || 'null') || defaultAccounts;
+        let account = storedAccounts.find((a) => a.email && a.email.toLowerCase() === email.toLowerCase());
+        if (!account) {
+          account = {
+            id: 'visitor-' + Date.now(),
+            name,
+            email,
+            phone: '',
+            homeCity: homeCity || 'Chattogram',
+            trustScore: 1.2,
+          };
+          storedAccounts.push(account);
+        }
+        localStorage.setItem('cityplus_accounts_v1', JSON.stringify(storedAccounts));
+        localStorage.setItem('cityplus_active_user_v1', account.id);
+        localStorage.setItem('cityplus_lang_v1', loginState.lang);
+        if (loginState.mode === 'register' && homeCity) {
+          localStorage.setItem('cityplus_city_v1', homeCity);
+        }
+      } catch (_) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
+    function openForgotModal() {
+      const currentEmail = document.getElementById('emailInput').value.trim();
+      if (currentEmail) document.getElementById('forgotEmailInput').value = currentEmail;
+      const modal = document.getElementById('forgotModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('forgotEmailInput').focus(), 80);
+    }
+
+    function closeForgotModal() {
+      const modal = document.getElementById('forgotModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleForgotSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('forgotEmailInput').value.trim();
+      if (!email) return;
+      closeForgotModal();
+      showToast(I18N[loginState.lang].resetSentToast + email);
+    }
+
+    // Close modal on backdrop click or Escape key
+    document.getElementById('forgotModal').addEventListener('click', (e) => {
+      if (e.target.id === 'forgotModal') closeForgotModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeForgotModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyUI();
+    });
+  </script>
+</body>
+</html>
