@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City+ | Civic Crowdsourcing Prototype</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Bengali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans Bengali"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #0F172A; /* slate-900 */
+      color: #F8FAFC;
+      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      scroll-behavior: smooth;
+    }
+    .bn-font {
+      font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+    }
+    /* Custom scrollbar for chat and modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748B;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .animate-pulse-dot {
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-900 text-slate-100 overflow-x-hidden">
+
+  <!-- Cross-Tab Live Update Banner -->
+  <div id="liveSyncBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white px-4 py-2 rounded-full shadow-xl border-2 border-emerald-300 flex items-center gap-2 text-xs sm:text-sm font-bold animate-slide-up">
+    <span class="w-2 h-2 rounded-full bg-white animate-pulse-dot"></span>
+    <span id="liveSyncBannerText">Synced update from another tab</span>
+  </div>
+
+  <!-- Toast Notification (Never using alert/confirm) -->
+  <div id="toastBox" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-950 text-white px-4 py-2.5 rounded-xl shadow-2xl border-2 border-slate-700 text-sm font-semibold max-w-[90vw] text-center animate-slide-up"></div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-slate-950 border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- Left: Brand + City Switcher -->
+      <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+        <a href="#top" onclick="showMainView(); return false;" class="flex items-center gap-2 shrink-0 group">
+          <div class="w-9 h-9 rounded-xl bg-sky-500 text-slate-950 font-black flex items-center justify-center text-lg shadow group-hover:bg-sky-400 transition">C+</div>
+          <span class="font-extrabold text-lg sm:text-xl tracking-tight text-white hidden sm:inline">City+</span>
+        </a>
+
+        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2 py-1">
+          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2"/>
+          </svg>
+          <select id="citySwitcher" onchange="handleCityChange(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-1">
+            <option value="Cumilla" class="bg-slate-900 text-white">Cumilla</option>
+            <option value="Dhaka" class="bg-slate-900 text-white">Dhaka</option>
+            <option value="Chattogram" class="bg-slate-900 text-white">Chattogram</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Right: Language Toggle, Quick Account Switcher, Auth/Profile -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- EN | বাংলা Toggle -->
+        <button id="langToggleBtn" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1 cursor-pointer">
+          <span id="langEnLabel" class="text-sky-400">EN</span>
+          <span class="text-slate-600">|</span>
+          <span id="langBnLabel" class="text-slate-400">বাংলা</span>
+        </button>
+
+        <!-- Quick Account Switcher (Visible on mobile & desktop) -->
+        <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl px-1.5 py-1">
+          <select id="quickAccountSwitcher" onchange="switchAccountById(this.value)" title="Quick Account Switcher" class="bg-transparent text-amber-300 text-xs font-bold focus:outline-none cursor-pointer max-w-[96px] sm:max-w-[130px] truncate"></select>
+        </div>
+
+        <!-- Email Login / Profile Button -->
+        <button id="authHeaderBtn" onclick="handleAuthHeaderClick()" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+          <span id="authHeaderBtnText" class="hidden sm:inline">Profile</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT WRAPPER -->
+  <main id="top" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- DEDICATED TRANSPORT RESULTS VIEW (Hidden by default) -->
+    <section id="transportResultsView" class="hidden space-y-5">
+      <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-slate-100">
+          <button onclick="showMainView()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span data-i18n="backToHome">Back</span>
+          </button>
+          <div class="text-right">
+            <h2 id="transportResultsHeading" class="text-lg sm:text-xl font-black text-slate-900">Transport Results</h2>
+            <p id="transportResultsSubtitle" class="text-xs sm:text-sm font-semibold text-slate-500"></p>
+          </div>
+        </div>
+        <div id="transportResultsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- PRIMARY DASHBOARD VIEW -->
+    <div id="mainDashboardView" class="space-y-6">
+
+      <!-- HERO: 2 Columns -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Left: Weather-based Place to visit (1-3 dynamic) -->
+        <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold uppercase tracking-wide">
+                <span data-i18n="placeToVisitBadge">Place to visit</span>
+              </span>
+              <span id="heroWeatherPill" class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold"></span>
+            </div>
+            <h1 id="heroPlaceHeading" class="text-xl sm:text-2xl font-black text-slate-900 leading-tight mb-2"></h1>
+            <p id="heroPlaceAdvice" class="text-sm text-slate-600 font-medium mb-4"></p>
+            <div id="heroPlacesGrid" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Right: Find Transport Form -->
+        <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 data-i18n="findTransportTitle" class="text-xl sm:text-2xl font-black text-slate-900">Find Transport</h2>
+            <span id="transportCityTag" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold"></span>
+          </div>
+          <form id="findTransportForm" onsubmit="handleFindTransport(event)" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label data-i18n="fromLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">From</label>
+                <input id="transportFrom" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900" placeholder="e.g., GEC Circle" />
+              </div>
+              <div>
+                <label data-i18n="toLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">To</label>
+                <input id="transportTo" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900" placeholder="e.g., Agrabad" />
+              </div>
+            </div>
+            <div>
+              <label data-i18n="modeLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Mode</label>
+              <select id="transportMode" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900 bg-white">
+                <option value="Any" data-i18n="modeAny">Any</option>
+                <option value="Bus" data-i18n="modeBus">Bus</option>
+                <option value="Train" data-i18n="modeTrain">Train</option>
+                <option value="CNG" data-i18n="modeCNG">CNG</option>
+                <option value="Rickshaw" data-i18n="modeRickshaw">Rickshaw</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition shadow-md cursor-pointer flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+              <span data-i18n="searchRoutesBtn">Search Routes</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- LIVE DATA PANEL: 3 Columns (Weather, Bus, Train) -->
+      <section class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-slate-100">
+          <div>
+            <h2 data-i18n="liveDataTitle" class="text-lg sm:text-xl font-black text-slate-900">Live Data Panel</h2>
+            <p id="liveLastUpdated" class="text-xs font-semibold text-slate-500"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="refreshLiveData(true)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span data-i18n="refreshBtn">Refresh</span>
+            </button>
+            <button id="autoRefreshToggle" onclick="toggleAutoRefresh()" class="px-3.5 py-2 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <span id="autoRefreshDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+              <span data-i18n="autoRefreshBtn">Auto-Refresh (30s)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Weather Card -->
+          <div class="rounded-xl border-2 border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span data-i18n="weatherCol" class="text-xs font-extrabold uppercase text-sky-700 tracking-wide">Weather</span>
+              <span id="liveWeatherIcon" class="text-2xl">☀️</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="liveTemp" class="text-3xl font-black text-slate-900"></span>
+              <span id="liveFeelsLike" class="text-xs font-bold text-slate-600"></span>
+            </div>
+            <p id="liveWeatherCondition" class="text-sm font-bold text-slate-800 mt-1"></p>
+            <p id="liveWeatherAdvice" class="text-xs font-semibold text-slate-600 mt-2 pt-2 border-t border-slate-200"></p>
+          </div>
+
+          <!-- Bus Card -->
+          <div class="rounded-xl border-2 border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span data-i18n="busCol" class="text-xs font-extrabold uppercase text-emerald-700 tracking-wide">Bus</span>
+              <span class="text-2xl">🚌</span>
+            </div>
+            <p id="liveBusStatus" class="text-lg font-black text-slate-900"></p>
+            <p id="liveBusNext" class="text-xs font-bold text-slate-700 mt-1"></p>
+            <p id="liveBusNote" class="text-xs font-semibold text-slate-600 mt-2 pt-2 border-t border-slate-200"></p>
+          </div>
+
+          <!-- Train Card -->
+          <div class="rounded-xl border-2 border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span data-i18n="trainCol" class="text-xs font-extrabold uppercase text-amber-700 tracking-wide">Train</span>
+              <span class="text-2xl">🚆</span>
+            </div>
+            <p id="liveTrainStatus" class="text-lg font-black text-slate-900"></p>
+            <p id="liveTrainNext" class="text-xs font-bold text-slate-700 mt-1"></p>
+            <p id="liveTrainNote" class="text-xs font-semibold text-slate-600 mt-2 pt-2 border-t border-slate-200"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOCAL REPORTS SECTION -->
+      <section class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 data-i18n="localReportsTitle" class="text-xl sm:text-2xl font-black text-slate-900">Local Reports</h2>
+            <p id="reportsFormulaNote" class="text-xs font-semibold text-slate-500 mt-0.5"></p>
+          </div>
+          <button onclick="openReportModal()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition shadow-md cursor-pointer flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span data-i18n="addReportBtn">Add Report</span>
+          </button>
+        </div>
+
+        <!-- Sector Filter Tabs -->
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <button onclick="setSectorFilter('All')" data-sector="All" class="sector-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition cursor-pointer"></button>
+          <button onclick="setSectorFilter('Transit')" data-sector="Transit" class="sector-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition cursor-pointer"></button>
+          <button onclick="setSectorFilter('Weather & Hazards')" data-sector="Weather & Hazards" class="sector-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition cursor-pointer"></button>
+          <button onclick="setSectorFilter('Utilities')" data-sector="Utilities" class="sector-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition cursor-pointer"></button>
+        </div>
+
+        <!-- Controls: Search, Sort, Voter Switcher -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+          <input id="reportSearch" type="text" oninput="renderReports()" class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900" placeholder="Search reports..." />
+          <select id="reportSort" onchange="renderReports()" class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900 bg-white">
+            <option value="newest" data-i18n="sortNewest">Newest</option>
+            <option value="trust" data-i18n="sortTrust">Highest Trust</option>
+            <option value="votes" data-i18n="sortVotes">Most Votes</option>
+          </select>
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-slate-200 bg-slate-50">
+            <span data-i18n="voterLabel" class="text-xs font-extrabold text-slate-600 uppercase shrink-0">Voter:</span>
+            <select id="voterSwitcher" onchange="switchAccountById(this.value)" class="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer"></select>
+          </div>
+        </div>
+
+        <!-- Reports Feed -->
+        <div id="reportsFeed" class="space-y-4"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-950 border-t border-slate-800 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-semibold">
+      <div class="flex items-center gap-2">
+        <span class="font-black text-white">City+</span>
+        <span>•</span>
+        <span data-i18n="footerTagline">Civic Crowdsourcing Prototype</span>
+      </div>
+      <div id="footerUpdated">2026-12-17</div>
+    </div>
+  </footer>
+
+  <!-- FLOATING AI CHATBOT TOGGLE BUTTON -->
+  <button id="chatToggleBtn" onclick="toggleChatPanel()" aria-label="City+ Assistant" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-2xl border-2 border-white flex items-center justify-center transition transform hover:scale-105 cursor-pointer">
+    <svg id="chatIconOpen" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+    </svg>
+    <svg id="chatIconClose" class="w-7 h-7 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+    </svg>
+  </button>
+
+  <!-- INTERACTIVE AI CHATBOT PANEL (Slide-up drawer, high-contrast white card) -->
+  <aside id="chatPanel" class="hidden fixed bottom-22 right-3 sm:right-5 z-50 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[75vh] bg-white text-slate-900 rounded-2xl border-2 border-slate-200 shadow-2xl flex flex-col overflow-hidden animate-slide-up" style="bottom: 5.25rem;">
+    <!-- Chat Header -->
+    <div class="bg-slate-950 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-sky-500 text-slate-950 font-black flex items-center justify-center text-xs">AI</div>
+        <div>
+          <h3 id="chatTitle" class="text-sm font-black leading-tight">City+ Assistant</h3>
+          <p id="chatSubtitle" class="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+            <span id="chatContextCity">Chattogram</span>
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="clearChatHistory()" id="clearChatBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition cursor-pointer">Clear</button>
+        <button onclick="toggleChatPanel()" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chat Messages Area -->
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50 custom-scroll min-h-[220px]"></div>
+
+    <!-- Quick-Action Prompt Chips -->
+    <div id="chatChips" class="px-3 py-2 bg-white border-t border-slate-200 flex flex-wrap gap-1.5 shrink-0"></div>
+
+    <!-- Chat Input Form -->
+    <form onsubmit="handleChatSubmit(event)" class="p-2.5 bg-white border-t-2 border-slate-100 flex items-center gap-2 shrink-0">
+      <input id="chatInput" type="text" autocomplete="off" class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold text-slate-900" placeholder="Ask about weather, reports, fares..." />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold transition cursor-pointer shrink-0">
+        <span data-i18n="sendBtn">Send</span>
+      </button>
+    </form>
+  </aside>
+
+  <!-- 3-STEP DEMO AUTH MODAL -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 shadow-2xl w-full max-w-md p-6 animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="authModalTitle" class="text-xl font-black text-slate-900">Email Login</h3>
+        <button onclick="closeModal('authModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Step 1: Name / Email -->
+      <form id="authStep1" onsubmit="handleAuthStep1(event)" class="space-y-3.5">
+        <div>
+          <label data-i18n="fullNameLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Full Name</label>
+          <input id="authNameInput" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold" placeholder="e.g., Rafiq Ahmed" />
+        </div>
+        <div>
+          <label data-i18n="emailLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Email</label>
+          <input id="authEmailInput" type="email" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-sm font-semibold" placeholder="name@cityplus.demo" />
+        </div>
+        <button type="submit" data-i18n="sendOtpBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">Send 6-Digit OTP</button>
+      </form>
+
+      <!-- Step 2: 6-digit OTP (English 0-9 only) -->
+      <form id="authStep2" onsubmit="handleAuthStep2(event)" class="hidden space-y-3.5">
+        <p id="otpSentToText" class="text-sm font-semibold text-slate-600"></p>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label data-i18n="otpLabel" class="block text-xs font-extrabold text-slate-700 uppercase">6-Digit OTP</label>
+            <button type="button" onclick="fillDemoOtp()" data-i18n="fillCodeBtn" class="text-xs font-extrabold text-sky-600 hover:text-sky-500 cursor-pointer">Fill Code: 123456</button>
+          </div>
+          <input id="authOtpInput" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none text-center text-2xl font-black tracking-[0.4em]" placeholder="000000" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="showAuthStep(1)" data-i18n="backBtn" class="w-1/3 py-2.5 rounded-xl border-2 border-slate-200 font-extrabold text-sm cursor-pointer">Back</button>
+          <button type="submit" data-i18n="verifyOtpBtn" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm cursor-pointer">Verify & Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STEP 3: CENTERED "ACCOUNT CONFIRMED" POPUP -->
+  <div id="accountConfirmedModal" class="hidden fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 shadow-2xl w-full max-w-sm p-6 text-center animate-slide-up">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl font-black">✓</div>
+      <h3 data-i18n="accountConfirmedTitle" class="text-xl font-black text-slate-900 mb-1">Account Confirmed</h3>
+      <p id="accountConfirmedDetail" class="text-sm font-semibold text-slate-600 mb-5"></p>
+      <button onclick="closeModal('accountConfirmedModal')" data-i18n="continueBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">Continue</button>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 shadow-2xl w-full max-w-md p-6 animate-slide-up max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h3 data-i18n="profileTitle" class="text-xl font-black text-slate-900">Profile & Accounts</h3>
+        <button onclick="closeModal('profileModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveProfile(event)" class="space-y-3 mb-5 pb-5 border-b-2 border-slate-100">
+        <div>
+          <label data-i18n="fullNameLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Full Name</label>
+          <input id="profileName" type="text" required class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 text-sm font-semibold" />
+        </div>
+        <div>
+          <label data-i18n="phoneLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Phone (Optional)</label>
+          <input id="profilePhone" type="text" class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 text-sm font-semibold" placeholder="+880 1..." />
+        </div>
+        <div>
+          <label data-i18n="homeCityLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Home City</label>
+          <select id="profileHomeCity" class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 text-sm font-semibold bg-white">
+            <option value="Cumilla">Cumilla</option>
+            <option value="Dhaka">Dhaka</option>
+            <option value="Chattogram">Chattogram</option>
+          </select>
+        </div>
+        <button type="submit" data-i18n="saveProfileBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">Save Profile</button>
+      </form>
+
+      <div class="space-y-2 mb-4">
+        <p data-i18n="switchAccountLabel" class="text-xs font-extrabold text-slate-500 uppercase">Switch Account</p>
+        <div id="profileAccountsList" class="space-y-1.5"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeModal('profileModal'); openAuthModal();" data-i18n="addAccountBtn" class="w-1/2 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-xs sm:text-sm cursor-pointer">+ Add Account</button>
+        <button onclick="handleLogout()" data-i18n="logoutBtn" class="w-1/2 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-extrabold text-xs sm:text-sm cursor-pointer">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT REPORT MODAL -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-200 shadow-2xl w-full max-w-lg p-6 animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="reportModalTitle" class="text-xl font-black text-slate-900">Add Report</h3>
+        <button onclick="closeModal('reportModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveReport(event)" class="space-y-3.5">
+        <input type="hidden" id="editReportId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label data-i18n="cityLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">City</label>
+            <select id="reportCityInput" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-semibold bg-white">
+              <option value="Cumilla">Cumilla</option>
+              <option value="Dhaka">Dhaka</option>
+              <option value="Chattogram">Chattogram</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="sectorLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Sector</label>
+            <select id="reportSectorInput" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm font-semibold bg-white">
+              <option value="Transit">Transit</option>
+              <option value="Weather & Hazards">Weather & Hazards</option>
+              <option value="Utilities">Utilities</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label data-i18n="titleLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Headline</label>
+          <input id="reportTitleInput" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold" placeholder="Concise report title" />
+        </div>
+        <div>
+          <label data-i18n="locationLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Location</label>
+          <input id="reportLocationInput" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold" placeholder="e.g., GEC Circle / Motijheel" />
+        </div>
+        <div>
+          <label data-i18n="detailsLabel" class="block text-xs font-extrabold text-slate-700 uppercase mb-1">Details</label>
+          <textarea id="reportDetailsInput" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold" placeholder="Share accurate local status..."></textarea>
+        </div>
+        <button type="submit" data-i18n="publishReportBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm cursor-pointer">Publish Report</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // CITY+ SINGLE-FILE APP STATE & CONSTANTS
+    // =========================================================
+    const STORAGE_KEYS = {
+      REPORTS: 'cityplus_reports_v1',
+      ACCOUNTS: 'cityplus_accounts_v1',
+      ACTIVE_USER: 'cityplus_active_user_v1',
+      CITY: 'cityplus_city_v1',
+      LANG: 'cityplus_lang_v1',
+      CHAT: 'cityplus_chat_history_v1',
+      SYNC_PING: 'cityplus_sync_ping_v1',
+    };
+
+    const BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const toBnNum = (val) => String(val).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+    const fmtNum = (val) => (state.lang === 'bn' ? toBnNum(val) : String(val));
+
+    // Trust Weight Formula: weight = min(2.0, 1 + ln(max(1.0, trustScore)))
+    function calcTrustWeight(trustScore) {
+      return Math.min(2.0, 1 + Math.log(Math.max(1.0, Number(trustScore) || 1.0)));
+    }
+
+    // Bilingual UI Dictionary
+    const I18N = {
+      en: {
+        placeToVisitBadge: 'Place to visit',
+        findTransportTitle: 'Find Transport',
+        fromLabel: 'From',
+        toLabel: 'To',
+        modeLabel: 'Mode',
+        modeAny: 'Any',
+        modeBus: 'Bus',
+        modeTrain: 'Train',
+        modeCNG: 'CNG',
+        modeRickshaw: 'Rickshaw',
+        searchRoutesBtn: 'Search Routes',
+        liveDataTitle: 'Live Data Panel',
+        refreshBtn: 'Refresh',
+        autoRefreshBtn: 'Auto-Refresh (30s)',
+        weatherCol: 'Weather',
+        busCol: 'Bus',
+        trainCol: 'Train',
+        localReportsTitle: 'Local Reports',
+        addReportBtn: 'Add Report',
+        sortNewest: 'Newest',
+        sortTrust: 'Highest Trust',
+        sortVotes: 'Most Votes',
+        voterLabel: 'Voter:',
+        backToHome: 'Back',
+        footerTagline: 'Civic Crowdsourcing Prototype',
+        fullNameLabel: 'Full Name',
+        emailLabel: 'Email',
+        sendOtpBtn: 'Send 6-Digit OTP',
+        otpLabel: '6-Digit OTP',
+        fillCodeBtn: 'Fill Code: 123456',
+        backBtn: 'Back',
+        verifyOtpBtn: 'Verify & Confirm',
+        accountConfirmedTitle: 'Account Confirmed',
+        continueBtn: 'Continue',
+        profileTitle: 'Profile & Accounts',
+        phoneLabel: 'Phone (Optional)',
+        homeCityLabel: 'Home City',
+        saveProfileBtn: 'Save Profile',
+        switchAccountLabel: 'Switch Account',
+        addAccountBtn: '+ Add Account',
+        logoutBtn: 'Logout',
+        cityLabel: 'City',
+        sectorLabel: 'Sector',
+        titleLabel: 'Headline',
+        locationLabel: 'Location',
+        detailsLabel: 'Details',
+        publishReportBtn: 'Publish Report',
+        sendBtn: 'Send',
+        sectors: {
+          'All': 'All',
+          'Transit': 'Transit',
+          'Weather & Hazards': 'Weather & Hazards',
+          'Utilities': 'Utilities',
+        },
+        status: {
+          confirmed: 'Community Confirmed',
+          disputed: 'Disputed',
+          pending: 'Needs Verification',
+        },
+        confirmBtn: 'Confirm (True)',
+        disputeBtn: 'Dispute (False)',
+        submitOpinionBtn: 'Submit & Add to Feed',
+        skipBtn: 'Skip',
+        editBtn: 'Edit',
+        deleteBtn: 'Delete',
+        secondOpinionBadge: '2nd Opinion',
+        syncedMsg: 'Synced update from another tab',
+      },
+      bn: {
+        placeToVisitBadge: 'ঘোরার স্থান',
+        findTransportTitle: 'যানবাহন খুঁজুন',
+        fromLabel: 'থেকে',
+        toLabel: 'গন্তব্য',
+        modeLabel: 'মাধ্যম',
+        modeAny: 'যেকোনো',
+        modeBus: 'বাস',
+        modeTrain: 'ট্রেন',
+        modeCNG: 'সিএনজি',
+        modeRickshaw: 'রিকশা',
+        searchRoutesBtn: 'রুট খুঁজুন',
+        liveDataTitle: 'লাইভ ডেটা প্যানেল',
+        refreshBtn: 'রিফ্রেশ',
+        autoRefreshBtn: 'অটো-রিফ্রেশ (৩০সে)',
+        weatherCol: 'আবহাওয়া',
+        busCol: 'বাস',
+        trainCol: 'ট্রেন',
+        localReportsTitle: 'স্থানীয় রিপোর্ট',
+        addReportBtn: 'রিপোর্ট যোগ করুন',
+        sortNewest: 'সর্বশেষ',
+        sortTrust: 'সর্বোচ্চ আস্থা',
+        sortVotes: 'সর্বাধিক ভোট',
+        voterLabel: 'ভোটার:',
+        backToHome: 'ফিরে যান',
+        footerTagline: 'নাগরিক ক্রাউডসোর্সিং প্রোটোটাইপ',
+        fullNameLabel: 'পুরো নাম',
+        emailLabel: 'ইমেইল',
+        sendOtpBtn: '৬-সংখ্যার ওটিপি পাঠান',
+        otpLabel: '৬-সংখ্যার ওটিপি',
+        fillCodeBtn: 'কোড বসান: 123456',
+        backBtn: 'পিছনে',
+        verifyOtpBtn: 'যাচাই ও নিশ্চিত করুন',
+        accountConfirmedTitle: 'অ্যাকাউন্ট নিশ্চিত হয়েছে',
+        continueBtn: 'চালিয়ে যান',
+        profileTitle: 'প্রোফাইল ও অ্যাকাউন্ট',
+        phoneLabel: 'ফোন (ঐচ্ছিক)',
+        homeCityLabel: 'নিজ শহর',
+        saveProfileBtn: 'প্রোফাইল সংরক্ষণ',
+        switchAccountLabel: 'অ্যাকাউন্ট পরিবর্তন',
+        addAccountBtn: '+ অ্যাকাউন্ট যোগ করুন',
+        logoutBtn: 'লগআউট',
+        cityLabel: 'শহর',
+        sectorLabel: 'খাত',
+        titleLabel: 'শিরোনাম',
+        locationLabel: 'অবস্থান',
+        detailsLabel: 'বিস্তারিত',
+        publishReportBtn: 'রিপোর্ট প্রকাশ করুন',
+        sendBtn: 'পাঠান',
+        sectors: {
+          'All': 'সব',
+          'Transit': 'যাতায়াত',
+          'Weather & Hazards': 'আবহাওয়া ও ঝুঁকি',
+          'Utilities': 'সেবা ও ইউটিলিটি',
+        },
+        status: {
+          confirmed: 'কমিউনিটি নিশ্চিত',
+          disputed: 'বিতর্কিত',
+          pending: 'যাচাই প্রয়োজন',
+        },
+        confirmBtn: 'নিশ্চিত (সত্য)',
+        disputeBtn: 'আপত্তি (মিথ্যা)',
+        submitOpinionBtn: 'ফিডে যোগ করুন',
+        skipBtn: 'বাদ দিন',
+        editBtn: 'সম্পাদনা',
+        deleteBtn: 'মুছুন',
+        secondOpinionBadge: '২য় মতামত',
+        syncedMsg: 'অন্য ট্যাব থেকে আপডেট সিঙ্ক হয়েছে',
+      }
+    };
+
+    const CITY_DATA = {
+      Chattogram: {
+        nameBn: 'চট্টগ্রাম',
+        weather: {
+          temp: 24, feels: 25, icon: '🌤️',
+          condEn: 'Pleasant & Breezy', condBn: 'মনোরম ও মৃদু বাতাস',
+          adviceEn: 'Great afternoon for coastal & hilltop spots. Light traffic at GEC.',
+          adviceBn: 'সমুদ্রসৈকত ও পাহাড়ি এলাকার জন্য দারুণ বিকেল। জিইসিতে যানজট কম।'
+        },
+        places: [
+          { en: 'Patenga Sea Beach', bn: 'পতেঙ্গা সমুদ্র সৈকত', descEn: 'Sunset breeze & coastal walk', descBn: 'সূর্যাস্তের বাতাস ও হাঁটার পথ' },
+          { en: 'Foy\'s Lake', bn: 'ফয়েজ লেক', descEn: 'Scenic lake & calm weather', descBn: 'মনোরম হ্রদ ও শান্ত আবহাওয়া' },
+          { en: 'CRB Shirish Tala', bn: 'সিআরবি শিরীষতলা', descEn: 'Green shade & heritage avenue', descBn: 'সবুজ ছায়া ও ঐতিহ্যবাহী এলাকা' },
+        ],
+        bus: { statusEn: 'Normal Flow', statusBn: 'স্বাভাবিক চলাচল', nextEn: 'Next: Route 7 in 6 min', nextBn: 'পরবর্তী: রুট ৭ (৬ মিনিট)', noteEn: 'GEC → Agrabad clear', noteBn: 'জিইসি → আগ্রাবাদ ফাঁকা' },
+        train: { statusEn: 'On Time', statusBn: 'সময়মতো চলছে', nextEn: 'Subarna Express: 3:00 PM', nextBn: 'সুবর্ণ এক্সপ্রেস: দুপুর ৩:০০', noteEn: 'Platform 2 active', noteBn: 'প্ল্যাটফর্ম ২ সক্রিয়' },
+      },
+      Dhaka: {
+        nameBn: 'ঢাকা',
+        weather: {
+          temp: 23, feels: 24, icon: '🌫️',
+          condEn: 'Mild Haze', condBn: 'হালকা কুয়াশাচ্ছন্ন',
+          adviceEn: 'Comfortable temperature. Mask advised near busy intersections.',
+          adviceBn: 'আরামদায়ক তাপমাত্রা। ব্যস্ত মোড়ে মাস্ক ব্যবহার করার পরামর্শ।'
+        },
+        places: [
+          { en: 'Hatirjheel Promenade', bn: 'হাতিরঝিল প্রমেনেড', descEn: 'Water taxi & evening lights', descBn: 'ওয়াটার ট্যাক্সি ও সন্ধ্যার আলো' },
+          { en: 'Ramna Park', bn: 'রমনা পার্ক', descEn: 'Shaded trails & fresh air', descBn: 'ছায়াঘেরা পথ ও নির্মল বাতাস' },
+          { en: 'Dhanmondi Lake', bn: 'ধানমন্ডি লেক', descEn: 'Lakeside seating & snacks', descBn: 'লেকপাড়ের বসার স্থান ও খাবার' },
+        ],
+        bus: { statusEn: 'Moderate Delay', statusBn: 'মাঝারি যানজট', nextEn: 'Next: BRTC AC in 11 min', nextBn: 'পরবর্তী: বিআরটিসি এসি (১১ মিনিট)', noteEn: 'Farmgate slow moving', noteBn: 'ফার্মগেটে ধীর গতি' },
+        train: { statusEn: 'Minor Delay (+8m)', statusBn: 'সামান্য বিলম্ব (+৮মি)', nextEn: 'Metro MRT-6: 4 min', nextBn: 'মেট্রোরেল এমআরটি-৬: ৪ মিনিট', noteEn: 'Kamalapur Platform 4', noteBn: 'কমলাপুর প্ল্যাটফর্ম ৪' },
+      },
+      Cumilla: {
+        nameBn: 'কুমিল্লা',
+        weather: {
+          temp: 22, feels: 22, icon: '☀️',
+          condEn: 'Clear & Sunny', condBn: 'পরিষ্কার ও রৌদ্রোজ্জ্বল',
+          adviceEn: 'Ideal weather for outdoor heritage visits and smooth highway travel.',
+          adviceBn: 'ঐতিহাসিক স্থান ভ্রমণ ও মহাসড়কে নির্বিঘ্ন যাতায়াতের জন্য আদর্শ।'
+        },
+        places: [
+          { en: 'Dharmasagar Dighi', bn: 'ধর্মসাগর দীঘি', descEn: 'Peaceful bank & boat view', descBn: 'শান্ত পাড় ও নৌকা ভ্রমণ' },
+          { en: 'Shalban Vihara', bn: 'শালবন বিহার', descEn: 'Historic ruins & greenery', descBn: 'ঐতিহাসিক নিদর্শন ও সবুজ' },
+          { en: 'Kotbari Park', bn: 'কোটবাড়ি পার্ক', descEn: 'Quiet hilltop breeze', descBn: 'নিরিবিলি পাহাড়ি বাতাস' },
+        ],
+        bus: { statusEn: 'Smooth Flow', statusBn: 'মসৃণ চলাচল', nextEn: 'Asia Line AC in 9 min', nextBn: 'এশিয়া লাইন এসি (৯ মিনিট)', noteEn: 'Kandirpar → Paduar Bazar clear', noteBn: 'কান্দিরপাড় → পদুয়ার বাজার ফাঁকা' },
+        train: { statusEn: 'On Time', statusBn: 'সময়মতো চলছে', nextEn: 'Chattala Express: 2:45 PM', nextBn: 'চট্টলা এক্সপ্রেস: দুপুর ২:৪৫', noteEn: 'Platform 1 ready', noteBn: 'প্ল্যাটফর্ম ১ প্রস্তুত' },
+      },
+    };
+
+    // Pre-seeded accounts
+    const DEFAULT_ACCOUNTS = [
+      { id: 'user007', name: 'user007', email: 'user007@cityplus.demo', phone: '', homeCity: 'Chattogram', trustScore: 2.6 },
+      { id: 'user008', name: 'user008', email: 'user008@cityplus.demo', phone: '', homeCity: 'Dhaka', trustScore: 1.8 },
+    ];
+
+    // Pre-seeded bilingual reports
+    const DEFAULT_REPORTS = [
+      {
+        id: 'rep-101', city: 'Chattogram', sector: 'Transit', authorId: 'user007', authorName: 'user007',
+        titleEn: 'GEC to Agrabad route moving smoothly', titleBn: 'জিইসি থেকে আগ্রাবাদ রুট স্বাভাবিক',
+        location: 'GEC Circle', detailsEn: 'Public buses and CNGs are clearing the flyover in under 12 minutes.',
+        detailsBn: 'বাস ও সিএনজি ১২ মিনিটের কম সময়ে ফ্লাইওভার পার হচ্ছে।',
+        createdAt: Date.now() - 1000 * 60 * 18, isSecondOpinion: false,
+        votes: { user007: 'confirm', user008: 'confirm' },
+      },
+      {
+        id: 'rep-102', city: 'Chattogram', sector: 'Utilities', authorId: 'user008', authorName: 'user008',
+        titleEn: 'Low water pressure near Nasirabad', titleBn: 'নাসিরাবাদে পানির চাপ কম',
+        location: 'Nasirabad', detailsEn: 'WASA supply pressure dropped since 10 AM; crews inspecting.',
+        detailsBn: 'সকাল ১০টা থেকে ওয়াসার পানির চাপ কম; মেরামত দল দেখছে।',
+        createdAt: Date.now() - 1000 * 60 * 55, isSecondOpinion: false,
+        votes: { user008: 'confirm' },
+      },
+      {
+        id: 'rep-103', city: 'Dhaka', sector: 'Transit', authorId: 'user008', authorName: 'user008',
+        titleEn: 'Moderate queue at Farmgate MRT station', titleBn: 'ফার্মগেট মেট্রো স্টেশনে মাঝারি লাইন',
+        location: 'Farmgate', detailsEn: 'Ticket counters moving in ~5 minutes; trains running on schedule.',
+        detailsBn: 'টিকিট কাউন্টারে প্রায় ৫ মিনিট লাগছে; ট্রেন সময়মতো চলছে।',
+        createdAt: Date.now() - 1000 * 60 * 30, isSecondOpinion: false,
+        votes: { user007: 'confirm', user008: 'confirm' },
+      },
+      {
+        id: 'rep-104', city: 'Cumilla', sector: 'Weather & Hazards', authorId: 'user007', authorName: 'user007',
+        titleEn: 'Clear visibility on Dhaka-Chattogram Highway', titleBn: 'ঢাকা-চট্টগ্রাম মহাসড়কে পরিষ্কার দৃশ্যমানতা',
+        location: 'Paduar Bazar', detailsEn: 'Zero fog and dry road surface reported along the bypass.',
+        detailsBn: 'বাইপাস জুড়ে কুয়াশা নেই এবং রাস্তা শুকনো রয়েছে।',
+        createdAt: Date.now() - 1000 * 60 * 40, isSecondOpinion: false,
+        votes: { user007: 'confirm' },
+      },
+    ];
+
+    let state = {
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || 'en',
+      city: localStorage.getItem(STORAGE_KEYS.CITY) || 'Chattogram',
+      sector: 'All',
+      accounts: JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS) || 'null') || DEFAULT_ACCOUNTS,
+      activeUserId: localStorage.getItem(STORAGE_KEYS.ACTIVE_USER) || 'user007',
+      reports: JSON.parse(localStorage.getItem(STORAGE_KEYS.REPORTS) || 'null') || DEFAULT_REPORTS,
+      chatHistory: JSON.parse(localStorage.getItem(STORAGE_KEYS.CHAT) || '[]'),
+      autoRefreshTimer: null,
+      disputePromptId: null,
+      pendingAuth: null,
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(state.reports));
+      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_USER, state.activeUserId || '');
+      localStorage.setItem(STORAGE_KEYS.CITY, state.city);
+      localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
+      localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chatHistory));
+    }
+
+    function pingCrossTab() {
+      localStorage.setItem(STORAGE_KEYS.SYNC_PING, String(Date.now()));
+    }
+
+    function getActiveUser() {
+      return state.accounts.find((a) => a.id === state.activeUserId) || null;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function showSyncBanner() {
+      const banner = document.getElementById('liveSyncBanner');
+      document.getElementById('liveSyncBannerText').textContent = I18N[state.lang].syncedMsg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._syncTimer);
+      window._syncTimer = setTimeout(() => banner.classList.add('hidden'), 3000);
+    }
+
+    // Cross-tab storage listener
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.REPORTS || e.key === STORAGE_KEYS.SYNC_PING || e.key === STORAGE_KEYS.ACCOUNTS) {
+        state.reports = JSON.parse(localStorage.getItem(STORAGE_KEYS.REPORTS) || '[]');
+        state.accounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS) || '[]');
+        renderAccountSelectors();
+        renderReports();
+        showSyncBanner();
+      }
+    });
+
+    // =========================================================
+    // LOCALIZATION & RENDERING
+    // =========================================================
+    function toggleLanguage() {
+      state.lang = state.lang === 'en' ? 'bn' : 'en';
+      saveState();
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      const t = I18N[state.lang];
+      document.body.classList.toggle('bn-font', state.lang === 'bn');
+      document.getElementById('langEnLabel').className = state.lang === 'en' ? 'text-sky-400' : 'text-slate-400';
+      document.getElementById('langBnLabel').className = state.lang === 'bn' ? 'text-sky-400' : 'text-slate-400';
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      document.getElementById('reportSearch').placeholder = state.lang === 'bn' ? 'রিপোর্ট খুঁজুন...' : 'Search reports...';
+      document.getElementById('chatInput').placeholder = state.lang === 'bn' ? 'আবহাওয়া, রিপোর্ট বা ভাড়া জিজ্ঞাসা করুন...' : 'Ask about weather, reports, fares...';
+      document.getElementById('chatTitle').textContent = state.lang === 'bn' ? 'সিটি+ অ্যাসিস্ট্যান্ট' : 'City+ Assistant';
+      document.getElementById('clearChatBtn').textContent = state.lang === 'bn' ? 'মুছুন' : 'Clear';
+      document.getElementById('footerUpdated').textContent = fmtNum('2026-12-17');
+      document.getElementById('reportsFormulaNote').textContent = state.lang === 'bn'
+        ? 'আস্থার ওজন সূত্র: weight = min(২.০, ১ + ln(max(১.০, trustScore)))'
+        : 'Trust Weight: weight = min(2.0, 1 + ln(max(1.0, trustScore)))';
+
+      renderHeroAndLiveData();
+      renderSectorTabs();
+      renderAccountSelectors();
+      renderReports();
+      renderChat();
+    }
+
+    function handleCityChange(newCity) {
+      state.city = newCity;
+      saveState();
+      renderHeroAndLiveData();
+      renderReports();
+      renderChat();
+    }
+
+    function renderAccountSelectors() {
+      const quick = document.getElementById('quickAccountSwitcher');
+      const voter = document.getElementById('voterSwitcher');
+      const opts = state.accounts.map((a) => `<option value="${a.id}" class="bg-slate-900 text-white">${a.name} (${fmtNum(calcTrustWeight(a.trustScore).toFixed(2))}x)</option>`).join('');
+      quick.innerHTML = opts;
+      voter.innerHTML = state.accounts.map((a) => `<option value="${a.id}">${a.name} (${fmtNum(calcTrustWeight(a.trustScore).toFixed(2))}x)</option>`).join('');
+      if (state.activeUserId) {
+        quick.value = state.activeUserId;
+        voter.value = state.activeUserId;
+      }
+      const user = getActiveUser();
+      document.getElementById('authHeaderBtnText').textContent = user ? user.name : (state.lang === 'bn' ? 'লগইন' : 'Login');
+    }
+
+    function switchAccountById(id) {
+      state.activeUserId = id;
+      saveState();
+      renderAccountSelectors();
+      renderReports();
+      showToast((state.lang === 'bn' ? 'সক্রিয় অ্যাকাউন্ট: ' : 'Active account: ') + (getActiveUser()?.name || 'Guest'));
+    }
+
+    function renderHeroAndLiveData() {
+      const cd = CITY_DATA[state.city];
+      const cityLabel = state.lang === 'bn' ? cd.nameBn : state.city;
+      document.getElementById('citySwitcher').value = state.city;
+      document.getElementById('transportCityTag').textContent = cityLabel;
+      document.getElementById('chatContextCity').textContent = cityLabel;
+
+      // Hero Left: Weather-based Places
+      document.getElementById('heroWeatherPill').textContent = `${cd.weather.icon} ${fmtNum(cd.weather.temp)}°C`;
+      document.getElementById('heroPlaceHeading').textContent = state.lang === 'bn'
+        ? `${cityLabel}-এ আজকের সেরা গন্তব্য`
+        : `Top spots in ${cityLabel} right now`;
+      document.getElementById('heroPlaceAdvice').textContent = state.lang === 'bn' ? cd.weather.adviceBn : cd.weather.adviceEn;
+      document.getElementById('heroPlacesGrid').innerHTML = cd.places.map((p, i) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border-2 border-slate-200">
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">${fmtNum(i + 1)}</span>
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">${state.lang === 'bn' ? p.bn : p.en}</div>
+              <div class="text-xs font-semibold text-slate-500">${state.lang === 'bn' ? p.descBn : p.descEn}</div>
+            </div>
+          </div>
+          <span class="text-xs font-extrabold text-sky-600 shrink-0">${state.lang === 'bn' ? 'প্রস্তাবিত' : 'Recommended'}</span>
+        </div>
+      `).join('');
+
+      // Live Data Panel
+      document.getElementById('liveWeatherIcon').textContent = cd.weather.icon;
+      document.getElementById('liveTemp').textContent = `${fmtNum(cd.weather.temp)}°C`;
+      document.getElementById('liveFeelsLike').textContent = state.lang === 'bn'
+        ? `অনুভূত ${fmtNum(cd.weather.feels)}°C`
+        : `Feels ${fmtNum(cd.weather.feels)}°C`;
+      document.getElementById('liveWeatherCondition').textContent = state.lang === 'bn' ? cd.weather.condBn : cd.weather.condEn;
+      document.getElementById('liveWeatherAdvice').textContent = state.lang === 'bn' ? cd.weather.adviceBn : cd.weather.adviceEn;
+
+      document.getElementById('liveBusStatus').textContent = state.lang === 'bn' ? cd.bus.statusBn : cd.bus.statusEn;
+      document.getElementById('liveBusNext').textContent = state.lang === 'bn' ? cd.bus.nextBn : cd.bus.nextEn;
+      document.getElementById('liveBusNote').textContent = state.lang === 'bn' ? cd.bus.noteBn : cd.bus.noteEn;
+
+      document.getElementById('liveTrainStatus').textContent = state.lang === 'bn' ? cd.train.statusBn : cd.train.statusEn;
+      document.getElementById('liveTrainNext').textContent = state.lang === 'bn' ? cd.train.nextBn : cd.train.nextEn;
+      document.getElementById('liveTrainNote').textContent = state.lang === 'bn' ? cd.train.noteBn : cd.train.noteEn;
+
+      const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('liveLastUpdated').textContent = state.lang === 'bn'
+        ? `সর্বশেষ আপডেট: ${toBnNum(nowTime)}`
+        : `Last updated: ${nowTime}`;
+    }
+
+    function refreshLiveData(showNotice) {
+      const cd = CITY_DATA[state.city];
+      const delta = Math.random() > 0.5 ? 1 : -1;
+      if (cd.weather.temp + delta >= 18 && cd.weather.temp + delta <= 32) {
+        cd.weather.temp += delta;
+        cd.weather.feels = cd.weather.temp + (Math.random() > 0.5 ? 1 : 0);
+      }
+      renderHeroAndLiveData();
+      if (showNotice) showToast(state.lang === 'bn' ? 'লাইভ ডেটা রিফ্রেশ হয়েছে' : 'Live data refreshed');
+    }
+
+    function toggleAutoRefresh() {
+      const dot = document.getElementById('autoRefreshDot');
+      const btn = document.getElementById('autoRefreshToggle');
+      if (state.autoRefreshTimer) {
+        clearInterval(state.autoRefreshTimer);
+        state.autoRefreshTimer = null;
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+      } else {
+        state.autoRefreshTimer = setInterval(() => refreshLiveData(false), 30000);
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-dot';
+        btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+        showToast(state.lang === 'bn' ? 'অটো-রিফ্রেশ চালু (৩০সে)' : 'Auto-refresh enabled (30s)');
+      }
+    }
+
+    // =========================================================
+    // LOCAL REPORTS & TRUST WEIGHTED VOTING
+    // =========================================================
+    function renderSectorTabs() {
+      const t = I18N[state.lang].sectors;
+      document.querySelectorAll('.sector-tab').forEach((btn) => {
+        const s = btn.getAttribute('data-sector');
+        btn.textContent = t[s];
+        const active = state.sector === s;
+        btn.className = active
+          ? 'sector-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-900 bg-slate-900 text-white transition cursor-pointer'
+          : 'sector-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+      });
+    }
+
+    function setSectorFilter(sector) {
+      state.sector = sector;
+      renderSectorTabs();
+      renderReports();
+    }
+
+    function getReportStats(rep) {
+      let confirmW = 0, disputeW = 0, totalVotes = 0;
+      Object.entries(rep.votes || {}).forEach(([uid, v]) => {
+        const acc = state.accounts.find((a) => a.id === uid);
+        const w = calcTrustWeight(acc ? acc.trustScore : 1.0);
+        if (v === 'confirm') confirmW += w;
+        if (v === 'dispute') disputeW += w;
+        totalVotes++;
+      });
+      const sum = confirmW + disputeW;
+      const pct = sum > 0 ? Math.round((confirmW / sum) * 100) : 50;
+      let statusKey = 'pending';
+      if (sum > 0 && pct >= 65) statusKey = 'confirmed';
+      else if (sum > 0 && pct <= 40) statusKey = 'disputed';
+      return { confirmW, disputeW, totalVotes, pct, statusKey };
+    }
+
+    function renderReports() {
+      const t = I18N[state.lang];
+      const q = document.getElementById('reportSearch').value.trim().toLowerCase();
+      const sort = document.getElementById('reportSort').value;
+      const activeUser = getActiveUser();
+
+      let list = state.reports.filter((r) => r.city === state.city);
+      if (state.sector !== 'All') list = list.filter((r) => r.sector === state.sector);
+      if (q) {
+        list = list.filter((r) =>
+          (r.titleEn + ' ' + r.titleBn + ' ' + r.location + ' ' + r.detailsEn + ' ' + r.detailsBn).toLowerCase().includes(q)
+        );
+      }
+
+      if (sort === 'newest') list.sort((a, b) => b.createdAt - a.createdAt);
+      if (sort === 'trust') list.sort((a, b) => getReportStats(b).confirmW - getReportStats(a).confirmW);
+      if (sort === 'votes') list.sort((a, b) => getReportStats(b).totalVotes - getReportStats(a).totalVotes);
+
+      const feed = document.getElementById('reportsFeed');
+      if (!list.length) {
+        feed.innerHTML = `<div class="p-8 text-center rounded-xl border-2 border-dashed border-slate-200 text-slate-500 font-bold text-sm">${state.lang === 'bn' ? 'এই ফিল্টারে কোনো রিপোর্ট নেই।' : 'No reports found for this filter.'}</div>`;
+        return;
+      }
+
+      feed.innerHTML = list.map((r, idx) => {
+        const st = getReportStats(r);
+        const userVote = activeUser ? r.votes?.[activeUser.id] : null;
+        const isOwner = activeUser && activeUser.id === r.authorId;
+        const badgeClass = st.statusKey === 'confirmed'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : st.statusKey === 'disputed'
+          ? 'bg-rose-100 text-rose-800 border-rose-200'
+          : 'bg-amber-100 text-amber-800 border-amber-200';
+        const showPrompt = state.disputePromptId === r.id;
+
+        return `
+          <article class="rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 sm:p-5 transition hover:border-slate-300">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-black text-xs flex items-center justify-center">${fmtNum(idx + 1)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeClass}">${t.status[st.statusKey]}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-200 text-slate-800">${t.sectors[r.sector] || r.sector}</span>
+                ${r.isSecondOpinion ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-violet-100 text-violet-800 border border-violet-200">${t.secondOpinionBadge}</span>` : ''}
+              </div>
+              ${isOwner ? `
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openReportModal('${r.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100 cursor-pointer">${t.editBtn}</button>
+                  <button onclick="deleteReport('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 cursor-pointer">${t.deleteBtn}</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <h3 class="text-base sm:text-lg font-black text-slate-900 mb-1">${state.lang === 'bn' ? r.titleBn : r.titleEn}</h3>
+            <p class="text-xs font-bold text-slate-500 mb-2">📍 ${r.location} • ${r.authorName}</p>
+            <p class="text-sm font-medium text-slate-700 mb-3">${state.lang === 'bn' ? r.detailsBn : r.detailsEn}</p>
+
+            <!-- Consensus Progress Bar -->
+            <div class="mb-3">
+              <div class="flex justify-between text-[11px] font-extrabold text-slate-600 mb-1">
+                <span>${state.lang === 'bn' ? 'ঐকমত্য স্কোর' : 'Consensus'}: ${fmtNum(st.pct)}%</span>
+                <span>${fmtNum(st.totalVotes)} ${state.lang === 'bn' ? 'ভোট' : 'votes'}</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-rose-200 overflow-hidden">
+                <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${st.pct}%"></div>
+              </div>
+            </div>
+
+            <!-- Confirm / Dispute Actions -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="voteReport('${r.id}', 'confirm')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${userVote === 'confirm' ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-emerald-700 hover:bg-emerald-50'}">
+                👍 ${t.confirmBtn}
+              </button>
+              <button onclick="voteReport('${r.id}', 'dispute')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${userVote === 'dispute' ? 'bg-rose-600 border-rose-600 text-white' : 'bg-white border-slate-200 text-rose-700 hover:bg-rose-50'}">
+                👎 ${t.disputeBtn}
+              </button>
+            </div>
+
+            <!-- Inline Dispute -> 2nd Opinion Flow -->
+            ${showPrompt ? `
+              <div class="mt-3 p-3.5 rounded-xl bg-white border-2 border-violet-300 space-y-2 animate-slide-up">
+                <p class="text-xs font-extrabold text-violet-900">${state.lang === 'bn' ? 'আপনার সংশোধিত ২য় মতামত যোগ করুন:' : 'Add your inline correction (publishes as 2nd Opinion):'}</p>
+                <textarea id="opinionInput-${r.id}" rows="2" class="w-full px-3 py-2 rounded-lg border-2 border-slate-200 text-sm font-semibold focus:outline-none focus:border-violet-600" placeholder="${state.lang === 'bn' ? 'সঠিক তথ্য লিখুন...' : 'Share corrected status...'}"></textarea>
+                <div class="flex gap-2">
+                  <button onclick="submitSecondOpinion('${r.id}')" class="px-3.5 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 text-white text-xs font-extrabold cursor-pointer">${t.submitOpinionBtn}</button>
+                  <button onclick="state.disputePromptId=null; renderReports();" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">${t.skipBtn}</button>
+                </div>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function voteReport(id, type) {
+      const user = getActiveUser();
+      if (!user) { openAuthModal(); return; }
+      const rep = state.reports.find((r) => r.id === id);
+      if (!rep) return;
+      rep.votes = rep.votes || {};
+      rep.votes[user.id] = type;
+      state.disputePromptId = type === 'dispute' ? id : null;
+      saveState();
+      pingCrossTab();
+      renderReports();
+    }
+
+    function submitSecondOpinion(parentId) {
+      const user = getActiveUser();
+      const input = document.getElementById(`opinionInput-${parentId}`);
+      const text = input?.value.trim();
+      if (!text) return;
+      const parent = state.reports.find((r) => r.id === parentId);
+      const newRep = {
+        id: 'rep-' + Date.now(),
+        city: parent.city,
+        sector: parent.sector,
+        authorId: user.id,
+        authorName: user.name,
+        titleEn: `2nd Opinion: ${parent.location}`,
+        titleBn: `২য় মতামত: ${parent.location}`,
+        location: parent.location,
+        detailsEn: text,
+        detailsBn: text,
+        createdAt: Date.now(),
+        isSecondOpinion: true,
+        votes: { [user.id]: 'confirm' },
+      };
+      state.reports.unshift(newRep);
+      state.disputePromptId = null;
+      saveState();
+      pingCrossTab();
+      renderReports();
+      showToast(state.lang === 'bn' ? '২য় মতামত ফিডে যোগ হয়েছে' : '2nd Opinion added to top of feed');
+    }
+
+    function openReportModal(editId = '') {
+      const user = getActiveUser();
+      if (!user) { openAuthModal(); return; }
+      document.getElementById('editReportId').value = editId;
+      document.getElementById('reportCityInput').value = state.city;
+      if (editId) {
+        const r = state.reports.find((x) => x.id === editId);
+        document.getElementById('reportModalTitle').textContent = state.lang === 'bn' ? 'রিপোর্ট সম্পাদনা' : 'Edit Report';
+        document.getElementById('reportCityInput').value = r.city;
+        document.getElementById('reportSectorInput').value = r.sector;
+        document.getElementById('reportTitleInput').value = state.lang === 'bn' ? r.titleBn : r.titleEn;
+        document.getElementById('reportLocationInput').value = r.location;
+        document.getElementById('reportDetailsInput').value = state.lang === 'bn' ? r.detailsBn : r.detailsEn;
+      } else {
+        document.getElementById('reportModalTitle').textContent = I18N[state.lang].addReportBtn;
+        document.getElementById('reportTitleInput').value = '';
+        document.getElementById('reportLocationInput').value = '';
+        document.getElementById('reportDetailsInput').value = '';
+      }
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    function handleSaveReport(e) {
+      e.preventDefault();
+      const user = getActiveUser();
+      const editId = document.getElementById('editReportId').value;
+      const city = document.getElementById('reportCityInput').value;
+      const sector = document.getElementById('reportSectorInput').value;
+      const title = document.getElementById('reportTitleInput').value.trim();
+      const location = document.getElementById('reportLocationInput').value.trim();
+      const details = document.getElementById('reportDetailsInput').value.trim();
+
+      if (editId) {
+        const r = state.reports.find((x) => x.id === editId);
+        if (r) {
+          r.city = city; r.sector = sector; r.titleEn = title; r.titleBn = title;
+          r.location = location; r.detailsEn = details; r.detailsBn = details;
+        }
+      } else {
+        state.reports.unshift({
+          id: 'rep-' + Date.now(), city, sector, authorId: user.id, authorName: user.name,
+          titleEn: title, titleBn: title, location, detailsEn: details, detailsBn: details,
+          createdAt: Date.now(), isSecondOpinion: false, votes: { [user.id]: 'confirm' },
+        });
+      }
+      saveState();
+      pingCrossTab();
+      closeModal('reportModal');
+      renderReports();
+      showToast(state.lang === 'bn' ? 'রিপোর্ট সংরক্ষিত হয়েছে' : 'Report published');
+    }
+
+    function deleteReport(id) {
+      state.reports = state.reports.filter((r) => r.id !== id);
+      saveState();
+      pingCrossTab();
+      renderReports();
+      showToast(state.lang === 'bn' ? 'রিপোর্ট মুছে ফেলা হয়েছে' : 'Report deleted');
+    }
+
+    // =========================================================
+    // TRANSPORT RESULTS VIEW
+    // =========================================================
+    function handleFindTransport(e) {
+      e.preventDefault();
+      const from = document.getElementById('transportFrom').value.trim();
+      const to = document.getElementById('transportTo').value.trim();
+      const mode = document.getElementById('transportMode').value;
+
+      const options = [
+        { mode: 'Bus', time: '12:25 PM', eta: '6 min', duration: '28 min', stop: 'Main Stop A', status: 'on_time', fare: '25–40' },
+        { mode: 'Train', time: '12:40 PM', eta: '21 min', duration: '22 min', stop: 'Platform 2', status: 'on_time', fare: '35–60' },
+        { mode: 'CNG', time: 'Now', eta: '3 min', duration: '18 min', stop: 'Stand B', status: 'moderate', fare: '120–180' },
+        { mode: 'Rickshaw', time: 'Now', eta: '2 min', duration: '35 min', stop: 'Nearest Lane', status: 'on_time', fare: '60–90' },
+      ].filter((o) => mode === 'Any' || o.mode === mode);
+
+      document.getElementById('transportResultsHeading').textContent = `${from} → ${to}`;
+      document.getElementById('transportResultsSubtitle').textContent = `${state.lang === 'bn' ? CITY_DATA[state.city].nameBn : state.city} • ${I18N[state.lang]['mode' + mode] || mode}`;
+      document.getElementById('transportResultsList').innerHTML = options.map((o) => `
+        <div class="rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg font-black text-slate-900">${I18N[state.lang]['mode' + o.mode] || o.mode}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${o.status === 'on_time' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${o.status === 'on_time' ? (state.lang === 'bn' ? 'সময়মতো' : 'On Time') : (state.lang === 'bn' ? 'মাঝারি ভিড়' : 'Moderate')}
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold text-slate-700">
+            <div>${state.lang === 'bn' ? 'পিকআপ' : 'Pickup'}: <span class="text-slate-900">${fmtNum(o.time)}</span></div>
+            <div>ETA: <span class="text-slate-900">${fmtNum(o.eta)}</span></div>
+            <div>${state.lang === 'bn' ? 'সময়কাল' : 'Duration'}: <span class="text-slate-900">${fmtNum(o.duration)}</span></div>
+            <div>${state.lang === 'bn' ? 'স্টপ/প্ল্যাটফর্ম' : 'Platform/Stop'}: <span class="text-slate-900">${o.stop}</span></div>
+          </div>
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-500 uppercase">${state.lang === 'bn' ? 'আনুমানিক ভাড়া' : 'Estimated Fare'}</span>
+            <span class="text-base font-black text-sky-700">৳${fmtNum(o.fare)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('mainDashboardView').classList.add('hidden');
+      document.getElementById('transportResultsView').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showMainView() {
+      document.getElementById('transportResultsView').classList.add('hidden');
+      document.getElementById('mainDashboardView').classList.remove('hidden');
+    }
+
+    // =========================================================
+    // 3-STEP DEMO AUTH & PROFILE
+    // =========================================================
+    function handleAuthHeaderClick() {
+      if (getActiveUser()) openProfileModal();
+      else openAuthModal();
+    }
+
+    function openAuthModal() {
+      showAuthStep(1);
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function showAuthStep(step) {
+      document.getElementById('authStep1').classList.toggle('hidden', step !== 1);
+      document.getElementById('authStep2').classList.toggle('hidden', step !== 2);
+    }
+
+    function handleAuthStep1(e) {
+      e.preventDefault();
+      const name = document.getElementById('authNameInput').value.trim();
+      const email = document.getElementById('authEmailInput').value.trim();
+      state.pendingAuth = { name, email };
+      document.getElementById('otpSentToText').textContent = state.lang === 'bn'
+        ? `ওটিপি পাঠানো হয়েছে: ${email}`
+        : `6-digit demo OTP sent to ${email}`;
+      showAuthStep(2);
+    }
+
+    function fillDemoOtp() {
+      document.getElementById('authOtpInput').value = '123456';
+    }
+
+    function handleAuthStep2(e) {
+      e.preventDefault();
+      const otp = document.getElementById('authOtpInput').value.trim();
+      if (otp !== '123456') {
+        showToast(state.lang === 'bn' ? 'সঠিক কোড দিন: 123456' : 'Invalid OTP. Use 123456');
+        return;
+      }
+      const { name, email } = state.pendingAuth;
+      let existing = state.accounts.find((a) => a.email === email);
+      if (!existing) {
+        existing = { id: 'u-' + Date.now(), name, email, phone: '', homeCity: state.city, trustScore: 1.5 };
+        state.accounts.push(existing);
+      }
+      state.activeUserId = existing.id;
+      saveState();
+      pingCrossTab();
+      renderAccountSelectors();
+      renderReports();
+      closeModal('authModal');
+      document.getElementById('accountConfirmedDetail').textContent = `${existing.name} (${existing.email})`;
+      document.getElementById('accountConfirmedModal').classList.remove('hidden');
+    }
+
+    function openProfileModal() {
+      const user = getActiveUser();
+      if (!user) return;
+      document.getElementById('profileName').value = user.name;
+      document.getElementById('profilePhone').value = user.phone || '';
+      document.getElementById('profileHomeCity').value = user.homeCity || state.city;
+      document.getElementById('profileAccountsList').innerHTML = state.accounts.map((a) => `
+        <button onclick="switchAccountById('${a.id}'); openProfileModal();" class="w-full flex items-center justify-between px-3 py-2 rounded-xl border-2 text-left text-xs font-bold cursor-pointer ${a.id === user.id ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-800'}">
+          <span>${a.name} (${a.email})</span>
+          <span>${fmtNum(calcTrustWeight(a.trustScore).toFixed(2))}x</span>
+        </button>
+      `).join('');
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+
+    function handleSaveProfile(e) {
+      e.preventDefault();
+      const user = getActiveUser();
+      user.name = document.getElementById('profileName').value.trim();
+      user.phone = document.getElementById('profilePhone').value.trim();
+      user.homeCity = document.getElementById('profileHomeCity').value;
+      saveState();
+      pingCrossTab();
+      renderAccountSelectors();
+      renderReports();
+      closeModal('profileModal');
+      showToast(state.lang === 'bn' ? 'প্রোফাইল আপডেট হয়েছে' : 'Profile saved');
+    }
+
+    function handleLogout() {
+      state.activeUserId = '';
+      saveState();
+      renderAccountSelectors();
+      renderReports();
+      closeModal('profileModal');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // =========================================================
+    // INTERACTIVE AI CHATBOT (CITY+ ASSISTANT)
+    // =========================================================
+    function toggleChatPanel() {
+      const panel = document.getElementById('chatPanel');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      document.getElementById('chatIconOpen').classList.toggle('hidden', isHidden);
+      document.getElementById('chatIconClose').classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        if (state.chatHistory.length === 0) pushWelcomeMessage();
+        renderChat();
+        setTimeout(() => document.getElementById('chatInput').focus(), 100);
+      }
+    }
+
+    function pushWelcomeMessage() {
+      state.chatHistory.push({
+        role: 'bot',
+        textEn: `Hello! I'm City+ Assistant for ${state.city}. Ask me about live weather, top trust-weighted reports, places to visit, or transit fares.`,
+        textBn: `হ্যালো! আমি ${CITY_DATA[state.city].nameBn}-এর জন্য সিটি+ অ্যাসিস্ট্যান্ট। আবহাওয়া, শীর্ষ স্থানীয় রিপোর্ট, ঘোরার স্থান বা ভাড়া সম্পর্কে জিজ্ঞাসা করুন।`,
+      });
+      saveState();
+    }
+
+    function renderChat() {
+      const container = document.getElementById('chatMessages');
+      container.innerHTML = state.chatHistory.map((m) => {
+        const isUser = m.role === 'user';
+        const txt = isUser ? m.text : (state.lang === 'bn' ? m.textBn : m.textEn);
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold leading-relaxed whitespace-pre-line ${isUser ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white text-slate-800 border-2 border-slate-200 rounded-bl-sm'}">${txt}</div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+
+      const chips = state.lang === 'bn'
+        ? [
+            { label: 'আবহাওয়ার পরামর্শ?', q: 'আবহাওয়ার পরামর্শ?' },
+            { label: 'শীর্ষ রিপোর্ট', q: 'শীর্ষ রিপোর্ট' },
+            { label: 'ভাড়া হিসাব', q: 'ভাড়া হিসাব' },
+            { label: 'ঘোরার স্থান', q: 'ঘোরার স্থান' },
+          ]
+        : [
+            { label: 'Weather advice?', q: 'Weather advice?' },
+            { label: 'Top reports', q: 'Top reports' },
+            { label: 'Estimate fare', q: 'Estimate fare' },
+            { label: 'Places to visit', q: 'Places to visit' },
+          ];
+      document.getElementById('chatChips').innerHTML = chips.map((c) => `
+        <button onclick="sendChatMessage('${c.q}')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-800 hover:text-sky-900 border border-slate-200 text-[11px] font-extrabold transition cursor-pointer">${c.label}</button>
+      `).join('');
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendChatMessage(text);
+    }
+
+    function sendChatMessage(text) {
+      state.chatHistory.push({ role: 'user', text });
+      const reply = generateBotReply(text);
+      state.chatHistory.push({ role: 'bot', textEn: reply.en, textBn: reply.bn });
+      saveState();
+      renderChat();
+    }
+
+    function generateBotReply(query) {
+      const q = query.toLowerCase();
+      const cd = CITY_DATA[state.city];
+      const cityReports = state.reports
+        .filter((r) => r.city === state.city)
+        .sort((a, b) => getReportStats(b).confirmW - getReportStats(a).confirmW);
+
+      if (q.includes('weather') || q.includes('temp') || q.includes('আবহাওয়া') || q.includes('বৃষ্টি')) {
+        return {
+          en: `${cd.weather.icon} ${state.city}: ${cd.weather.temp}°C (Feels ${cd.weather.feels}°C) — ${cd.weather.condEn}.\nAdvice: ${cd.weather.adviceEn}`,
+          bn: `${cd.weather.icon} ${cd.nameBn}: ${toBnNum(cd.weather.temp)}°C (অনুভূত ${toBnNum(cd.weather.feels)}°C) — ${cd.weather.condBn}।\nপরামর্শ: ${cd.weather.adviceBn}`
+        };
+      }
+      if (q.includes('report') || q.includes('top') || q.includes('delay') || q.includes('outage') || q.includes('রিপোর্ট') || q.includes('শীর্ষ')) {
+        if (!cityReports.length) {
+          return { en: `No local reports for ${state.city} yet.`, bn: `${cd.nameBn}-এর জন্য এখনো কোনো রিপোর্ট নেই।` };
+        }
+        const top = cityReports.slice(0, 2);
+        return {
+          en: `Top trust-weighted reports in ${state.city}:\n` + top.map((r, i) => `${i + 1}. ${r.titleEn} (${r.location} • ${getReportStats(r).pct}% consensus)`).join('\n'),
+          bn: `${cd.nameBn}-এর শীর্ষ স্থানীয় রিপোর্ট:\n` + top.map((r, i) => `${toBnNum(i + 1)}. ${r.titleBn} (${r.location} • ${toBnNum(getReportStats(r).pct)}% ঐকমত্য)`).join('\n')
+        };
+      }
+      if (q.includes('fare') || q.includes('bus') || q.includes('train') || q.includes('cng') || q.includes('ভাড়া') || q.includes('বাস')) {
+        return {
+          en: `Estimated fares in ${state.city}:\n• Bus: ৳25–40\n• Train: ৳35–60\n• Rickshaw: ৳60–90\n• CNG: ৳120–180\nLive Bus: ${cd.bus.statusEn} (${cd.bus.nextEn})`,
+          bn: `${cd.nameBn}-এ আনুমানিক ভাড়া:\n• বাস: ৳২৫–৪০\n• ট্রেন: ৳৩৫–৬০\n• রিকশা: ৳৬০–৯০\n• সিএনজি: ৳১২০–১৮০\nলাইভ বাস: ${cd.bus.statusBn} (${cd.bus.nextBn})`
+        };
+      }
+      if (q.includes('place') || q.includes('visit') || q.includes('ঘোরার') || q.includes('স্থান')) {
+        return {
+          en: `Weather-matched spots in ${state.city}:\n` + cd.places.map((p, i) => `${i + 1}. ${p.en} — ${p.descEn}`).join('\n'),
+          bn: `${cd.nameBn}-এর ঘোরার স্থান:\n` + cd.places.map((p, i) => `${toBnNum(i + 1)}. ${p.bn} — ${p.descBn}`).join('\n')
+        };
+      }
+      return {
+        en: `I'm tracking ${state.city} (${cd.weather.temp}°C, ${cityReports.length} active reports). Try asking about "Weather advice?", "Top reports", "Estimate fare", or "Places to visit".`,
+        bn: `আমি ${cd.nameBn} পর্যবেক্ষণ করছি (${toBnNum(cd.weather.temp)}°C, ${toBnNum(cityReports.length)}টি রিপোর্ট)। "আবহাওয়ার পরামর্শ?", "শীর্ষ রিপোর্ট", "ভাড়া হিসাব" বা "ঘোরার স্থান" জিজ্ঞাসা করুন।`
+      };
+    }
+
+    function clearChatHistory() {
+      state.chatHistory = [];
+      pushWelcomeMessage();
+      renderChat();
+    }
+
+    // INIT
+    window.addEventListener('DOMContentLoaded', () => {
+      applyLanguage();
+    });
+  </script>
+</body>
+</html>
